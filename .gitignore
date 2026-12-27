@@ -1,0 +1,79 @@
+# audiox Project .gitignore
+
+# Secrets & Credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+secrets/
+*secret*.json
+*credentials*.json
+
+# Regenerable Project Bundles
+audio_bundle.txt
+audio_bundle_all.txt
+audio_data.txt
+*_bundle.txt
+*_bundle_all.txt
+*_data.txt
+
+# Editor, Capture, & Staging Transients
+.DS_Store
+*.bak
+*.tmp
+*.done
+*.quarantined
+*.partial
+*.partial.*
+.quarantine/
+
+# Python & Node Caches
+__pycache__/
+*.py[cod]
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+
+# Compiled Prompt Catalogs
+data/prompts_catalog.json
+
+# Recorder Sidecars, FFmpeg Chunk Intermediates, Live Buffers, & Corpus Waves
+**/original.m4a
+**/recorder_rough.txt
+**/import_receipt.json
+**/part*_of_*.m4a
+**/part*_of_*.md
+**/part*_of_*.partial.md
+**/progress.json
+**/segments.csv
+**/_raw_seg_*.m4a
+**/normalized_master.m4a
+**/sprint_waves/
+**/corpus_*_queue*.json
+**/meeting_pipeline_queue*.json
+**/pipeline_queue*.json
+**/SPEAKER_TRIAGE.md
+**/speaker_resolutions.json
+**/_legacy_archive/
+**/live/**/chunks/
+**/live/**/session_state.json
+
+# Tracked Manifests & Declarative Engine Defaults
+!project.json
+!data/audiox_defaults.json
+!data/chunk_prompt_templates.md
+
+# Option-B Local Shadow & Stage-4 OPSEC Rules
+data/local
+data/local/
+
+# Stage-7B Standalone Monorepo-Parity Rules
+*_pack.txt
+*.prev
+*.prev.json
+*~
+.#*
+\#*#

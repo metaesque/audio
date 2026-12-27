@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Metaudio Live</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span id="liveDot" class="dot idle" aria-hidden="true"></span>
+        <h1>Metaudio Live</h1>
+      </div>
+      <div id="statusBadge" class="badge">OFFLINE</div>
+    </header>
+
+    <section class="card trigger-card" aria-label="1-Tap Session Triggers">
+      <div class="field-row compact-hide">
+        <div class="field">
+          <span class="field-caption">Session Slug</span>
+          <input id="slugInput" type="text" value="field-sync" autocomplete="off">
+        </div>
+        <div class="field">
+          <span class="field-caption">Speakers CSV</span>
+          <input id="speakersInput" type="text" placeholder="Wade, Todd" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="btn-grid">
+        <button id="btnStart" type="button" class="btn btn-start">Start Session</button>
+        <button id="btnMic" type="button" class="btn btn-mic">Stream Mic</button>
+        <button id="btnBookmark" type="button" class="btn btn-mark">1-Tap Bookmark</button>
+        <button id="btnStop" type="button" class="btn btn-stop">Stop &amp; Finalize</button>
+      </div>
+
+      <div class="field-row compact-hide">
+        <div class="field grow">
+          <span class="field-caption">Bookmark Note</span>
+          <input id="bookmarkInput" type="text" placeholder="Optional wrist or field note" autocomplete="off">
+        </div>
+      </div>
+      <p id="statusLine" class="status-line">Ready for Pixel 10 Opus stream or Pixel Watch 1-tap trigger.</p>
+    </section>
+
+    <section class="card copilot-card" aria-label="Warm-KV Spoken Co-Pilot">
+      <h2 class="section-title">Spoken Co-Pilot</h2>
+      <div class="ask-row">
+        <input id="askInput" type="text" placeholder="Ask pinned dossiers + live transcript..." autocomplete="off">
+        <button id="btnAsk" type="button" class="btn btn-ask">Ask</button>
+      </div>
+      <div id="copilotAnswer" class="answer-box">Co-pilot idle. Prefix cache warms on first query.</div>
+      <audio id="ttsPlayer" controls preload="none" class="audio-player"></audio>
+    </section>
+
+    <section class="card transcript-card" aria-label="Live Diarized Transcript">
+      <div class="section-bar">
+        <h2 class="section-title">Live Diarized Transcript</h2>
+        <button id="btnRefresh" type="button" class="btn btn-small">Sync</button>
+      </div>
+      <div id="marksBar" class="marks-bar"></div>
+      <pre id="transcriptBox" class="transcript-box">No active session.</pre>
+    </section>
+
+    <section class="card auth-card compact-hide" aria-label="Authentication &amp; Stream Settings">
+      <h2 class="section-title">Auth &amp; Opus Settings</h2>
+      <div class="field-row">
+        <div class="field grow">
+          <span class="field-caption">Bearer Session Token</span>
+          <input id="tokenInput" type="password" placeholder="Paste wmc session or trigger token" autocomplete="off">
+        </div>
+        <div class="field small-field">
+          <span class="field-caption">Slice ms</span>
+          <input id="sliceMsInput" type="number" min="1000" max="15000" step="500" value="3000">
+        </div>
+        <button id="btnSaveToken" type="button" class="btn btn-small">Save</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

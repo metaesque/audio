@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "defaultProject": "hcip",
+  "defaultCollection": "meetings",
+  "defaultTargetVersion": 11,
+  "projectMetadataFiles": [
+    "project.json",
+    "{PROJECT}_manifest.json",
+    "spec/spec_manifest.json"
+  ],
+  "versionScanSubdirs": [
+    "",
+    "spec",
+    "finance",
+    "site",
+    "grants",
+    "todo"
+  ],
+  "legacyArchiveDirs": [
+    "releases/_legacy/v{VER}",
+    "v{VER}"
+  ],
+  "collectionProbeSubdirs": [
+    "meetings",
+    "moonshots",
+    "misc"
+  ],
+  "paths": {
+    "dataSubdir": "data",
+    "audioxSubdir": "audio",
+    "legacyAudioSubdir": "audio_legacy",
+    "legacyYoutubeSubdir": "youtube",
+    "liveSubdir": "live",
+    "webSubdir": "web",
+    "projectConfigFile": "audiox_project.json",
+    "legacyContextFile": "audiox_context.json",
+    "channelsFile": "channels.json"
+  },
+  "defaults": {
+    "chunkModel": "Carbon Medium",
+    "targetModel": "Carbon High",
+    "primarySpeakers": "Wade Holst",
+    "secondarySpeakers": "",
+    "domainVocab": []
+  }
+}

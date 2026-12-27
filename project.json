@@ -1,0 +1,13 @@
+{
+  "name": "audio",
+  "port": 7706,
+  "style": {
+    "module_imports": true,
+    "option_1b": true,
+    "allowed_cross_imports": [
+      "qs"
+    ],
+    "single_sut_tests": true
+  },
+  "version": "0.1.1"
+}
