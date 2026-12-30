@@ -23,7 +23,7 @@ Scope: audio | Listed Files: 206 (3.17M)
 - reversion_audio.py | 4.4K 146L | cli; fn:purgeVersionedSummaries,purge_versioned_summaries,buildParser,+4
 - run_meetings_pipeline.py | 13.0K 379L | cli; fn:resolveWorkspacePython,resolve_workspace_python,buildParser,+4
 
-## audio/data (4 files, 133.1K)
+## audio/data (4 files, 133.2K)
 - .gitignore | 63B 4L
 - audiox_defaults.json | 1000B 46L | json:dict(schemaVersion,defaultProject,defaultCollection,+7)
 - chunk_prompt_templates.md | 2.3K 35L
