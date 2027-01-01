@@ -537,6 +537,23 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - evaluateWaveGate(self, project_name: str = SpeakerAuditor.DEFAULT_PROJECT, collections: Optional[Sequence[str]] = None, queued_items: Optional[Sequence[str]] = None, allow_unknown: bool = False, dry_run: bool = False) -> Dict[str, Any] - Evaluate unknown-speaker warning or synthesis wave blocking gate.
   - stageWaveToBridge(cls, projects_root: Path, wave: Mapping[str, Any], bridge_url: str = DEFAULT_BRIDGE_URL, http_post_fn: Optional[Callable[..., Dict[str, Any]]] = None, mode: str = 'stage', target_selector: str = 'new') -> Dict[str, Any] - Stage a synthesis or transcription wave onto /composer-queue.
 
+### audio/lib/python/mxy/audio/corpus/SpeakerSanitizerServer.py (706 lines, 29,147 bytes | Test: OK (audio/tests/python/mxy/audio/corpus/TestSpeakerSanitizerServer.py))
+
+- Summary: Loopback HTTP server and Range audio streamer for speaker sanitization.
+- WMC Imports: mxy.audio (core, render), mxy.core (web)
+- Class SpeakerSanitizerServer - Serves the loopback speaker sanitizer UI, Range audio, and patch APIs.
+  - __init__(self, paths: Optional[core.AudioxWorkspacePaths] = None, project_name: str = DEFAULT_PROJECT, collections: Optional[Sequence[str]] = None, audiox_root: Optional[Path] = None, auditor: Optional[SpeakerAuditor] = None, inferrer: Optional[SpeakerContextInferrer] = None, patcher: Optional[SpeakerPatcher] = None, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None - Bind workspace paths, speaker collaborators, and loopback endpoint.
+  - isLoopbackOrigin(cls, origin: Optional[str]) -> bool - Return True when Origin is absent or targets a loopback host.
+  - parseTimestampSec(cls, raw_ts: str) -> int - Parse [MM:SS] or [HH:MM:SS] text into non-negative integer seconds.
+  - discoverAudioSources(cls, item_dir: Path) -> Dict[str, Any] - Inspect item_dir for original.m4a or canonical chunk .m4a fallbacks.
+  - mapTurnAudio(cls, timestamp_str: str, audio_info: Mapping[str, Any]) -> Tuple[str, int] - Map a transcript timestamp to (audio_filename, offset_seconds).
+  - resolveItemDir(self, collection: str, item_name: str) -> Optional[Path] - Resolve a contained meeting directory under audiox_root, or None.
+  - buildState(self) -> Dict[str, Any] - Audit scoped collections and build the browser UI state payload.
+  - getSamples(self, collection: str, item_name: str, speaker: str, offset: int = 0, limit: int = 3) -> Dict[str, Any] - Return paginated dialogue exchanges with audio seek offsets.
+  - applySpeakers(self, collection: str, item_name: str, mappings: Mapping[str, str], dry_run: bool = False) -> Dict[str, Any] - Atomically apply confirmed speaker names to transcript and context.
+  - dispatchRequest(self, method: str, raw_target: str, headers: Optional[Mapping[str, str]] = None, body: bytes = b'') -> Tuple[int, Dict[str, str], Iterator[bytes]] - Dispatch an HTTP request across UI, state, samples, audio, and apply.
+  - createHttpServer(self, host: Optional[str] = None, port: Optional[int] = None, bind_and_activate: bool = True) -> ThreadingHTTPServer - Create a loopback ThreadingHTTPServer bound to dispatchRequest.
+
 ### audio/lib/python/mxy/audio/corpus/SpeakerTriage.py (536 lines, 20,603 bytes | Test: OK (audio/tests/python/mxy/audio/corpus/TestSpeakerTriage.py))
 
 - Summary: Consolidated 1-file speaker triage dossier exporter and batch map applier.
@@ -696,6 +713,19 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - annotateSectionRoots(cls, roots: Sequence[Dict[str, Any]], collapse_transcript: bool = True) -> List[Dict[str, Any]] - Classify root pillars and set default_open across the section tree.
   - computeNodeMetrics(cls, sec_node: Dict[str, Any]) -> Dict[str, int] - Count nested subsections and transcript dialogue turns in sec_node.
   - computeTreeMetrics(cls, roots: Sequence[Dict[str, Any]]) -> Dict[str, int] - Aggregate total root pillars, nested subsections, and turns.
+
+### audio/lib/python/mxy/audio/render/SpeakerSanitizerHtml.py (475 lines, 24,620 bytes | Test: OK (audio/tests/python/mxy/audio/render/TestSpeakerSanitizerHtml.py))
+
+- Summary: Zero-CDN HTML5 speaker sanitizer workbench renderer for mxy.audio.
+- Class SpeakerSanitizerHtml - Renders the sanitizer-safe zero-CDN HTML5 speaker sanitizer page.
+  - escape(value: Any) -> str - Escape arbitrary text safely for HTML body and attribute contexts.
+  - openTag(cls, name: str, attrs: Optional[Mapping[str, Any]] = None) -> str - Build an opening HTML5 tag without raw angle brackets in source.
+  - closeTag(name: str) -> str - Build a closing HTML5 tag without raw angle brackets in source.
+  - wrapTag(cls, name: str, body: str = '', attrs: Optional[Mapping[str, Any]] = None) -> str - Wrap body content inside matching opening and closing HTML5 tags.
+  - renderCss(cls) -> str - Return complete zero-CDN CSS stylesheet for the speaker sanitizer.
+  - renderClientJs(cls, api_base: str = '') -> str - Return complete zero-CDN client JS for audio playback and patching.
+  - renderBody(cls, title: str = DEFAULT_TITLE, project: str = 'hcip') -> str - Return the HTML5 body markup for the speaker sanitizer workbench.
+  - renderPage(cls, title: str = DEFAULT_TITLE, project: str = 'hcip', api_base: str = '') -> str - Render the complete standalone zero-CDN HTML5 speaker sanitizer page.
 
 ## 3. JavaScript Extension & Library Modules
 

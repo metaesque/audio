@@ -1,5 +1,5 @@
 # WORKSPACE INVENTORY: projects
-Scope: audio | Listed Files: 206 (3.17M)
+Scope: audio | Listed Files: 210 (3.24M)
 
 ## audio (5 files, 20.1K)
 - .gitignore | 1.3K 79L
@@ -29,14 +29,14 @@ Scope: audio | Listed Files: 206 (3.17M)
 - chunk_prompt_templates.md | 2.3K 35L
 - prompts_catalog.json | 129.8K 448L | json:dict(schema_version,catalog_sha12,prompts,+2)
 
-## audio/docs (8 files, 229.3K)
+## audio/docs (8 files, 233.0K)
 - AGENTS.md | 3.4K 52L
 - CHANGELOG.md | 17.4K 296L
 - CLI.md | 13.6K 258L
 - DECISIONS.md | 3.6K 63L
 - DESIGN.md | 9.2K 144L
 - IMPLEMENTATION.md | 1.4K 25L
-- INTERFACE.md | 179.5K 1448L
+- INTERFACE.md | 183.3K 1478L
 - ROADMAP.md | 1.1K 23L
 
 ## audio/lib/javascript/mxy/audio (18 files, 368.1K)
@@ -124,7 +124,7 @@ Scope: audio | Listed Files: 206 (3.17M)
 - RecorderMediaProber.py | 14.6K 374L | ✓test; cls:RecorderMediaProber(5m:computeFileSha256,slugifyTitle,probeMediaMeta,deriveEdmontonTimestamp,discoverSources)
 - SymlinkMaintainer.py | 14.8K 403L | ✓test; cls:SymlinkMaintainer(8m:parseLayerBVersion,listConversationVersions,resolveLayerBPath,resolveActiveLayerBPath,findHighestCompleteVersion,syncItemSymlink,syncRollupSymlinks,syncTree)
 
-## audio/lib/python/mxy/audio/corpus (22 files, 336.7K)
+## audio/lib/python/mxy/audio/corpus (23 files, 365.2K)
 - __init__.py | 994B 23L
 - AnalysisRollupBundler.py | 19.1K 513L | ✓test; cls:AnalysisRollupBundler(11m:resolveBundleKind,normalizeYmdBound,extractItemDateYmd,formatIsoDate,isLegacyLayerASummary,extractAnalysisSection1,resolveExplicitItemPath,discoverCandidates,+3)
 - BridgeWaveClient.py | 8.5K 226L | ✓test; cls:BridgeWaveClient(6m:buildHeaders,isLoopbackUrl,buildOpener,resolvePackName,postJson,stageWave)
@@ -145,6 +145,7 @@ Scope: audio | Listed Files: 206 (3.17M)
 - SpeakerContextInferrer.py | 21.3K 503L | ✓test; cls:SpeakerContextInferrer(9m:isCandidatePerson,extractSlugCandidates,extractMarkdownCandidates,loadProjectRoster,extractCandidateHints,samePerson,inferTwoUnknownOrder,inferAutoContextItem,+1)
 - SpeakerInteractivePrompt.py | 5.7K 153L | ✓test; cls:SpeakerInteractivePrompt(4m:formatItemHeader,formatSampleLines,promptSingleUnknown,runInteractive)
 - SpeakerPatcher.py | 22.6K 594L | ✓test; cls:SpeakerPatcher(10m:parseMapSpecs,resolveItemMappings,rewriteTranscriptMarkdown,upsertContextSpeakers,patchItem,applyMappings,applyTriage,runInteractive,+2)
+- SpeakerSanitizerServer.py | 28.5K 706L | ✓test; cls:SpeakerSanitizerServer(10m:isLoopbackOrigin,parseTimestampSec,discoverAudioSources,mapTurnAudio,resolveItemDir,buildState,getSamples,applySpeakers,+2)
 - SpeakerTriage.py | 20.1K 536L | ✓test; cls:SpeakerTriage(6m:isMetadataNoise,filterCandidateNames,extractContextCandidates,exportTriage,loadResolutionMap,applyTriage)
 - SummaryRollupBundler.py | 2.7K 77L | ✓test; cls:SummaryRollupBundler(2m:discoverCandidates,bundleToFile)
 
@@ -156,13 +157,14 @@ Scope: audio | Listed Files: 206 (3.17M)
 - MetaudioWebPortal.py | 23.1K 643L | ✓test; cls:MetaudioWebPortal(7m:buildDefaultPolicy,issueTriggerToken,rewriteBorgAlias,authenticateLiveRequest,dispatchLiveApi,dispatchRequest,createHttpServer)
 - WarmKvVoiceCopilot.py | 20.0K 527L | ✓test; cls:WarmKvVoiceCopilot(9m:computePrefixHash,scrubSpokenText,mockTtsWav,mockChatAdapter,discoverProjectContextFiles,loadPinnedPrefix,buildMessages,synthesizeSpeech,+1)
 
-## audio/lib/python/mxy/audio/render (6 files, 89.4K)
+## audio/lib/python/mxy/audio/render (7 files, 113.4K)
 - __init__.py | 538B 16L
 - ConversationDomBuilder.py | 23.1K 612L | ✓test; cls:ConversationDomBuilder(9m:renderInline,buildSectionTree,computeSectionMetrics,speakerColorClass,renderListGroups,renderLeafBlock,renderSectionNode,renderTocNodes,+1)
 - ConversationHtmlRenderer.py | 14.8K 402L | ✓test; cls:ConversationHtmlRenderer(11m:parseTimestampSeconds,resolveNearestTurnSecond,stripSingleMatchedBackticks,renderInline,splitTableRow,parseMarkdownBlocks,buildSectionTree,renderMarkdownToHtml,+3)
 - ConversationHtmlTheme.py | 23.3K 452L | ✓test; cls:ConversationHtmlTheme(8m:buildElement,expandTags,renderThemeVariablesCss,renderLayoutChromeCss,renderSectionCardCss,renderContentCss,renderClientScript,buildShellTemplate)
 - ConversationMarkdownParser.py | 18.8K 514L | ✓test; cls:ConversationMarkdownParser(5m:parseTimestampSeconds,resolveNearestTurnSecond,stripSingleMatchedBackticks,splitTableRow,parseMarkdownBlocks)
 - ConversationSectionLayout.py | 8.8K 222L | ✓test; cls:ConversationSectionLayout(5m:classifyPillar,shouldExpandSection,annotateSectionRoots,computeNodeMetrics,computeTreeMetrics)
+- SpeakerSanitizerHtml.py | 24.0K 475L | ✓test; cls:SpeakerSanitizerHtml(8m:escape,openTag,closeTag,wrapTag,renderCss,renderClientJs,renderBody,renderPage)
 
 ## audio/tests/javascript/mxy/audio (18 files, 167.4K)
 - TestAudioxBridgeClient.js | 3.3K 105L
@@ -206,7 +208,7 @@ Scope: audio | Listed Files: 206 (3.17M)
 - TestRecorderMediaProber.py | 5.1K 135L | cli; cls:TestRecorderMediaProber(3m)
 - TestSymlinkMaintainer.py | 5.0K 123L | cli; cls:TestSymlinkMaintainer(4m)
 
-## audio/tests/python/mxy/audio/corpus (21 files, 264.3K)
+## audio/tests/python/mxy/audio/corpus (22 files, 277.5K)
 - TestAnalysisRollupBundler.py | 8.5K 200L | cli; cls:TestAnalysisRollupBundler(4m)
 - TestBridgeWaveClient.py | 10.8K 282L | cli; cls:_FakeHttpResponse(3m),TestBridgeWaveClient(7m)
 - TestChainLockRecoverer.py | 17.8K 430L | cli; cls:TestChainLockRecoverer(13m)
@@ -226,6 +228,7 @@ Scope: audio | Listed Files: 206 (3.17M)
 - TestSpeakerContextInferrer.py | 7.5K 186L | cli; cls:TestSpeakerContextInferrer(10m)
 - TestSpeakerInteractivePrompt.py | 6.0K 154L | cli; cls:TestSpeakerInteractivePrompt(4m)
 - TestSpeakerPatcher.py | 15.2K 394L | cli; cls:TestSpeakerPatcher(10m)
+- TestSpeakerSanitizerServer.py | 13.2K 305L | cli; cls:TestSpeakerSanitizerServer(18m)
 - TestSpeakerTriage.py | 10.9K 258L | cli; cls:TestSpeakerTriage(7m)
 - TestSummaryRollupBundler.py | 7.8K 188L | cli; cls:TestSummaryRollupBundler(3m)
 
@@ -236,12 +239,13 @@ Scope: audio | Listed Files: 206 (3.17M)
 - TestMetaudioWebPortal.py | 19.6K 537L | cli; cls:_StepClock(0m),TestMetaudioWebPortal(10m)
 - TestWarmKvVoiceCopilot.py | 16.6K 435L | cli; cls:_StepClock(0m),TestWarmKvVoiceCopilot(9m)
 
-## audio/tests/python/mxy/audio/render (5 files, 32.8K)
+## audio/tests/python/mxy/audio/render (6 files, 36.6K)
 - TestConversationDomBuilder.py | 5.5K 146L | cli; cls:TestConversationDomBuilder(4m)
 - TestConversationHtmlRenderer.py | 13.3K 329L | cli; cls:TestConversationHtmlRenderer(6m)
 - TestConversationHtmlTheme.py | 4.3K 119L | cli; cls:TestConversationHtmlTheme(4m)
 - TestConversationMarkdownParser.py | 5.0K 142L | cli; cls:TestConversationMarkdownParser(4m)
 - TestConversationSectionLayout.py | 4.7K 128L | cli; cls:TestConversationSectionLayout(3m)
+- TestSpeakerSanitizerHtml.py | 3.8K 95L | cli; cls:TestSpeakerSanitizerHtml(8m)
 
 ## audio/web (4 files, 20.7K)
 - app.js | 12.3K 394L | fn:el,hydrateAuthFromLocation,buildAuthHeaders,+17
