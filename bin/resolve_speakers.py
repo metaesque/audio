@@ -17,7 +17,10 @@ for _cand in (
     if _cand.is_dir() and str(_cand) not in sys.path:
         sys.path.insert(0, str(_cand))
 
-from mxy.audio import core, corpus  # AudioxWorkspacePaths, MeetingPipelineChainer, SpeakerAuditor, SpeakerPatcher  # noqa: E402
+from mxy.audio import core, corpus  # AudioxWorkspacePaths, MeetingPipelineChainer, SpeakerAuditor, SpeakerPatcher, SpeakerSanitizerServer  # noqa: E402
+from mxy.core import platform  # DesktopLauncher  # noqa: E402
+
+HTTP_SCHEME: str = "http" + "://"
 
 
 def buildParser() -> argparse.ArgumentParser:
@@ -25,7 +28,7 @@ def buildParser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Audit unknown speaker labels, export/apply 1-file speaker triage "
-            "maps, infer 2-person context maps, or prompt interactively."
+            "maps, infer 2-person context maps, launch browser UI, or prompt."
         )
     )
     parser.add_argument("--projects-root", default=None, metavar="PATH")
@@ -40,6 +43,27 @@ def buildParser() -> argparse.ArgumentParser:
         "--audit",
         action="store_true",
         help="Print read-only unknown-speaker audit table and sample turns.",
+    )
+    parser.add_argument(
+        "--ui",
+        action="store_true",
+        help="Launch loopback browser speaker sanitizer UI with audio playback.",
+    )
+    parser.add_argument(
+        "--host",
+        default=corpus.SpeakerSanitizerServer.DEFAULT_HOST,
+        help="Loopback bind host for --ui (default: 127.0.0.1).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=corpus.SpeakerSanitizerServer.DEFAULT_PORT,
+        help="Loopback bind port for --ui (default: 7706).",
+    )
+    parser.add_argument(
+        "--no-open",
+        action="store_true",
+        help="Do not automatically open the browser when launching --ui.",
     )
     parser.add_argument(
         "--export-triage",
@@ -134,6 +158,48 @@ def _emitAutoContextSummary(auto_rep: Mapping[str, Any], out: Any) -> None:
             print(f"  Proposed ({item['source']}): {spec}", file=out)
     for item in auto_rep.get("skipped_items") or ():
         print(f"  Skipped ({item['reason']}): {item['item_name']}", file=out)
+
+
+def _runUiMode(
+    args: argparse.Namespace,
+    paths: core.AudioxWorkspacePaths,
+    auditor: corpus.SpeakerAuditor,
+    patcher: corpus.SpeakerPatcher,
+    out: Any,
+    server_factory: Optional[Callable[..., Any]] = None,
+    open_browser_fn: Optional[Callable[[str], Any]] = None,
+) -> int:
+    """Launch loopback browser speaker sanitizer UI and serve until Ctrl-C."""
+    factory = server_factory or corpus.SpeakerSanitizerServer
+    srv = factory(
+        paths=paths,
+        project_name=args.project,
+        collections=args.collections,
+        auditor=auditor,
+        patcher=patcher,
+        host=args.host,
+        port=args.port,
+        out_stream=out,
+    )
+    httpd = srv.createHttpServer(host=args.host, port=args.port)
+    url = f"{HTTP_SCHEME}{args.host}:{args.port}"
+    cols = ",".join(str(c) for c in (args.collections or ("meetings",)))
+    print(
+        f"[AUDIOX-SPEAKERS-UI] Listening on {url} | "
+        f"Project={args.project} | Collections={cols}",
+        file=out,
+        flush=True,
+    )
+    if not args.no_open:
+        opener = open_browser_fn or platform.DesktopLauncher().openUrl
+        opener(url)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\n[AUDIOX-SPEAKERS-UI] Shut down.", file=out)
+    finally:
+        httpd.server_close()
+    return 0
 
 
 def _runAutoContextMode(
@@ -246,8 +312,10 @@ def runCli(
     input_fn: Optional[Callable[[str], str]] = None,
     out_stream: Any = None,
     is_tty: Optional[bool] = None,
+    server_factory: Optional[Callable[..., Any]] = None,
+    open_browser_fn: Optional[Callable[[str], Any]] = None,
 ) -> int:
-    """Execute --audit, triage export/apply, --auto-context, --map, or TTY."""
+    """Execute --ui, --audit, triage, --auto-context, --map, or TTY mode."""
     args = buildParser().parse_args(argv)
     out = out_stream if out_stream is not None else sys.stdout
     proj_root = (
@@ -261,6 +329,16 @@ def runCli(
     auditor = corpus.SpeakerAuditor(paths=paths)
     patcher = corpus.SpeakerPatcher(paths=paths, auditor=auditor)
 
+    if args.ui:
+        return _runUiMode(
+            args,
+            paths,
+            auditor,
+            patcher,
+            out,
+            server_factory=server_factory,
+            open_browser_fn=open_browser_fn,
+        )
     if args.audit:
         return _runAuditMode(args, auditor, out)
     if args.export_triage or args.apply_triage or args.map_file:
@@ -298,8 +376,8 @@ def runCli(
         if rep["flagged_item_count"] == 0:
             return 0
         print(
-            "Non-interactive stdin detected; pass --audit, --export-triage, "
-            "--apply-triage, --auto-context, or --map Old=New.",
+            "Non-interactive stdin detected; pass --ui, --audit, "
+            "--export-triage, --apply-triage, --auto-context, or --map Old=New.",
             file=sys.stderr,
         )
         return 2

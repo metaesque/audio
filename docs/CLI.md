@@ -15,6 +15,7 @@ Auto-generated Zero-CWD CLI and Make target index for audio.
 - **make -C audio meetings-preflight** - Read-only meetings readiness, chunk transcription, and 5-file synthesis preflight
 - **make -C audio meetings-audit-speakers** - Audit unresolved unknown speaker labels and dialogue samples across HCIP meetings
 - **make -C audio meetings-sanitize-speakers** - Interactively resolve unknown speakers and update transcript.md + context.md in HCIP meetings
+- **make -C audio meetings-fix** - Launch loopback browser speaker sanitizer UI with audio playback for HCIP meetings
 - **make -C audio meetings-export-triage** - Export consolidated SPEAKER_TRIAGE.md and speaker_resolutions.json across HCIP meetings
 - **make -C audio meetings-apply-triage** - Apply confirmed names from speaker_resolutions.json across HCIP meetings atomically
 - **make -C audio meetings-repair-timestamps** - Re-normalize chunk timestamps and re-stitch transcript.md across HCIP meetings
@@ -211,6 +212,10 @@ Auto-generated Zero-CWD CLI and Make target index for audio.
   - -p, --project SLUG
   - --collections - Collection slugs to scan (default: meetings).
   - --audit - Print read-only unknown-speaker audit table and sample turns.
+  - --ui - Launch loopback browser speaker sanitizer UI with audio playback.
+  - --host - Loopback bind host for --ui (default: 127.0.0.1).
+  - --port - Loopback bind port for --ui (default: 7706).
+  - --no-open - Do not automatically open the browser when launching --ui.
   - --export-triage - Export consolidated SPEAKER_TRIAGE.md and speaker_resolutions.json.
   - --apply-triage - Apply confirmed speaker names from speaker_resolutions.json or --map-file.
   - --map-file PATH - Explicit JSON or ItemSlug:Old=New map file for --apply-triage.

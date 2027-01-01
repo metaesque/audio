@@ -25,7 +25,7 @@ include ../.Makefile.inherit
 .PHONY: import prep transcribe synthesize serve live-serve live-status chunk \
 	html html-all assemble-conversations corpus-queue meetings-bundle \
 	meetings-status meetings-transcribe meetings-analyze-all meetings-preflight \
-	meetings-audit-speakers meetings-sanitize-speakers \
+	meetings-audit-speakers meetings-sanitize-speakers meetings-fix \
 	meetings-export-triage meetings-apply-triage meetings-repair-timestamps \
 	meetings-transcribe-waves meetings-synthesize-waves meetings-html \
 	rollup-analysis rollup-summaries clean-chunks clean-chunks-dry \
@@ -63,6 +63,9 @@ meetings-audit-speakers: ## Audit unresolved unknown speaker labels and dialogue
 
 meetings-sanitize-speakers: ## Interactively resolve unknown speakers and update transcript.md + context.md in HCIP meetings
 	@$(PYTHON) "$(PROJECT_DIR)/bin/resolve_speakers.py" --project hcip --collections meetings
+
+meetings-fix: ## Launch loopback browser speaker sanitizer UI with audio playback for HCIP meetings
+	@$(PYTHON) "$(PROJECT_DIR)/bin/resolve_speakers.py" --project hcip --collections meetings --ui
 
 meetings-export-triage: ## Export consolidated SPEAKER_TRIAGE.md and speaker_resolutions.json across HCIP meetings
 	@$(PYTHON) "$(PROJECT_DIR)/bin/resolve_speakers.py" --project hcip --collections meetings --export-triage

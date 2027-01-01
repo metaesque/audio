@@ -43,6 +43,7 @@ class SpeakerSanitizerServer:
         patcher: Optional[SpeakerPatcher] = None,
         host: str = DEFAULT_HOST,
         port: int = DEFAULT_PORT,
+        out_stream: Any = None,
     ) -> None:
         """Bind workspace paths, speaker collaborators, and loopback endpoint."""
         self.project_name: str = str(project_name or self.DEFAULT_PROJECT).strip()
@@ -67,6 +68,7 @@ class SpeakerSanitizerServer:
         )
         self.host: str = str(host or self.DEFAULT_HOST)
         self.port: int = int(port or self.DEFAULT_PORT)
+        self.out_stream: Any = out_stream
 
     @classmethod
     def isLoopbackOrigin(cls, origin: Optional[str]) -> bool:
@@ -448,14 +450,25 @@ class SpeakerSanitizerServer:
             or patch_res.get("replacements")
             or 0
         )
+        outputs = list(patch_res.get("outputs") or ())
+        remaining = len(refreshed.get("unknown_speakers") or ())
+        if self.out_stream is not None:
+            tag = "AUDIOX-SPEAKERS-UI APPLY DRY-RUN" if dry_run else "AUDIOX-SPEAKERS-UI APPLY"
+            out_str = ", ".join(str(p) for p in outputs) if outputs else "none"
+            print(
+                f"[{tag}] Item={item_name} | Replacements={replacements} | "
+                f"Remaining={remaining} | Outputs={out_str}",
+                file=self.out_stream,
+                flush=True,
+            )
         return {
             "ok": True,
             "collection": collection,
             "item_name": item_name,
             "dry_run": bool(dry_run),
             "turn_replacements": replacements,
-            "outputs": list(patch_res.get("outputs") or ()),
-            "remaining_unknown_count": len(refreshed.get("unknown_speakers") or ()),
+            "outputs": outputs,
+            "remaining_unknown_count": remaining,
             "patch": patch_res,
         }
 
@@ -648,6 +661,21 @@ class SpeakerSanitizerServer:
             return self._handleApplyPost(body, origin)
         return self._jsonResponse(404, {"error": f"Unknown route: {path}"}, origin)
 
+    @staticmethod
+    def writeChunks(wfile: Any, chunks: Iterator[bytes]) -> bool:
+        """Stream response chunks to wfile, ignoring normal client disconnects."""
+        try:
+            for chunk in chunks:
+                if chunk:
+                    wfile.write(chunk)
+            return True
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return False
+        finally:
+            close_fn = getattr(chunks, "close", None)
+            if callable(close_fn):
+                close_fn()
+
     def createHttpServer(
         self,
         host: Optional[str] = None,
@@ -667,18 +695,26 @@ class SpeakerSanitizerServer:
                 return
 
             def _sendDispatched(self, verb: str, body: bytes = b"") -> None:
-                """Write status, headers, and streamed body chunks."""
+                """Write status, headers, and streamed body chunks safely."""
                 hdrs_in = {k: v for k, v in self.headers.items()}
                 status, hdrs_out, chunks = app.dispatchRequest(
                     verb, self.path, headers=hdrs_in, body=body
                 )
-                self.send_response(status)
-                for key, val in hdrs_out.items():
-                    self.send_header(key, val)
-                self.end_headers()
-                for chunk in chunks:
-                    if chunk:
-                        self.wfile.write(chunk)
+                try:
+                    self.send_response(status)
+                    for key, val in hdrs_out.items():
+                        self.send_header(key, val)
+                    self.end_headers()
+                except (
+                    BrokenPipeError,
+                    ConnectionResetError,
+                    ConnectionAbortedError,
+                ):
+                    close_fn = getattr(chunks, "close", None)
+                    if callable(close_fn):
+                        close_fn()
+                    return
+                app.writeChunks(self.wfile, chunks)
 
             def do_OPTIONS(self) -> None:
                 """Handle CORS preflight OPTIONS requests."""

@@ -19,7 +19,10 @@ for _cand in (
 
 from mxy.audio import chunk, core, corpus, render  # AudioxWorkspacePaths, ChunkWaveManifestBuilder, ConversationAssembler, ConversationHtmlRenderer, ReadinessAuditor, SpeakerPatcher  # noqa: E402
 from mxy.core import log, workspace  # AtomicFileWriter, ProgressColumn, ProgressTable  # noqa: E402
-from mxy.qs.takeout import gemini  # CorpusBatchManifestBuilder, CorpusSprintPacker, CorpusWavePreflight  # noqa: E402
+try:
+    from mxy.qs.takeout import gemini  # CorpusBatchManifestBuilder, CorpusSprintPacker, CorpusWavePreflight  # noqa: E402
+except ImportError:
+    gemini = None  # type: ignore[assignment]
 
 
 def _formatWorkspaceRel(projects_root: Path, target_path: Path) -> str:

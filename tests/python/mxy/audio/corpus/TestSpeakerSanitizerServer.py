@@ -185,6 +185,37 @@ class TestSpeakerSanitizerServer(unittest.TestCase):
             )
             self.assertTrue("Todd Holst" in tx and "Speaker 2" not in tx)
 
+    def test_applySpeakers_receipt(self) -> None:
+        """Verify applySpeakers flushes a single-line terminal receipt."""
+        import io
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _, _ = self._buildWorkspace(tmp)
+            ax_root = root / "hcip" / "data" / "audio"
+            paths = core.AudioxWorkspacePaths(
+                projects_root=root, domain_project="hcip"
+            )
+            buf = io.StringIO()
+            srv = corpus.SpeakerSanitizerServer(
+                paths=paths,
+                project_name="hcip",
+                collections=("meetings",),
+                audiox_root=ax_root,
+                out_stream=buf,
+            )
+            srv.applySpeakers(
+                "meetings",
+                "20270101-1000-SiteWalk",
+                {"Speaker 2": "Todd Holst"},
+            )
+            lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
+            self.assertEqual(len(lines), 1)
+            line = lines[0]
+            self.assertTrue("[AUDIOX-SPEAKERS-UI APPLY]" in line, line)
+            self.assertTrue("Item=20270101-1000-SiteWalk" in line, line)
+            self.assertTrue("Remaining=0" in line, line)
+            self.assertTrue("transcript.md" in line, line)
+
     def test_dispatchRequest_root(self) -> None:
         """Verify GET / serves zero-CDN HTML5 sanitizer page."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -299,6 +330,114 @@ class TestSpeakerSanitizerServer(unittest.TestCase):
             httpd = srv.createHttpServer(bind_and_activate=False)
             self.assertEqual(httpd.server_address, ("127.0.0.1", 7706))
             httpd.server_close()
+
+    def test_writeChunks(self) -> None:
+        """Verify writeChunks handles BrokenPipeError cleanly and closes stream."""
+        closed: list[bool] = []
+
+        def _gen():
+            try:
+                yield b"first"
+                yield b"second"
+            finally:
+                closed.append(True)
+
+        class _BrokenWriter:
+            """Fake socket writer raising BrokenPipeError on write."""
+
+            def write(self, _data: bytes) -> None:
+                """Simulate an aborted browser Range stream."""
+                raise BrokenPipeError(32, "Broken pipe")
+
+        ok = corpus.SpeakerSanitizerServer.writeChunks(_BrokenWriter(), _gen())
+        self.assertFalse(ok)
+        self.assertEqual(closed, [True])
+
+    def test_flow_cliUi(self) -> None:
+        """Verify resolve_speakers.py --ui, --port, and --no-open offline."""
+        import importlib.util
+        import io
+
+        cli_path = (
+            Path(__file__).resolve().parents[5] / "bin" / "resolve_speakers.py"
+        )
+        spec = importlib.util.spec_from_file_location(
+            "audio_resolve_speakers_ui_test", cli_path
+        )
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        assert spec is not None and spec.loader is not None
+        spec.loader.exec_module(mod)
+
+        events: list[tuple[str, object]] = []
+
+        class _FakeHttpd:
+            """Offline fake HTTP server recording lifecycle calls."""
+
+            def serve_forever(self) -> None:
+                """Simulate Ctrl-C stop after startup."""
+                events.append(("serve", True))
+                raise KeyboardInterrupt()
+
+            def server_close(self) -> None:
+                """Record clean server socket teardown."""
+                events.append(("close", True))
+
+        class _FakeApp:
+            """Offline fake SpeakerSanitizerServer recording CLI wiring."""
+
+            def __init__(self, **kwargs) -> None:
+                """Capture injected server configuration."""
+                events.append(("init", kwargs))
+
+            def createHttpServer(self, host: str, port: int) -> _FakeHttpd:
+                """Record requested bind address without opening a socket."""
+                events.append(("bind", (host, port)))
+                return _FakeHttpd()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _, _ = self._buildWorkspace(tmp)
+            opened: list[str] = []
+            buf = io.StringIO()
+            rc1 = mod.runCli(
+                [
+                    "--projects-root",
+                    str(root),
+                    "--project",
+                    "hcip",
+                    "--collections",
+                    "meetings",
+                    "--ui",
+                    "--port",
+                    "7799",
+                    "--no-open",
+                ],
+                out_stream=buf,
+                server_factory=_FakeApp,
+                open_browser_fn=opened.append,
+            )
+            self.assertEqual(rc1, 0)
+            self.assertEqual(opened, [])
+            self.assertTrue(("bind", ("127.0.0.1", 7799)) in events)
+            self.assertTrue(("close", True) in events)
+
+            events.clear()
+            rc2 = mod.runCli(
+                [
+                    "--projects-root",
+                    str(root),
+                    "--project",
+                    "hcip",
+                    "--ui",
+                    "--port",
+                    "7798",
+                ],
+                out_stream=buf,
+                server_factory=_FakeApp,
+                open_browser_fn=opened.append,
+            )
+            self.assertEqual(rc2, 0)
+            self.assertEqual(opened, ["http://127.0.0.1:7798"])
 
 
 if __name__ == "__main__":

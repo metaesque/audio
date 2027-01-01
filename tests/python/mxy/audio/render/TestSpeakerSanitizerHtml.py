@@ -53,13 +53,14 @@ class TestSpeakerSanitizerHtml(unittest.TestCase):
         self._assertHas(css, ".turn-row.target")
 
     def test_renderClientJs(self) -> None:
-        """Verify client JS wires API endpoints, audio seek, and shortcuts."""
+        """Verify client JS wires API endpoints, audio cueing, and shortcuts."""
         js = render.SpeakerSanitizerHtml.renderClientJs(api_base="/sub")
         self._assertHas(js, 'const API_BASE = "/sub";')
         self._assertHas(js, "/api/state")
         self._assertHas(js, "/api/audio?")
         self._assertHas(js, "/api/samples?")
         self._assertHas(js, "/api/apply")
+        self._assertHas(js, "cueMeetingAudio")
         self._assertHas(js, "ArrowLeft")
         self._assertHas(js, "ArrowRight")
         self._assertHas(js, "Space")
