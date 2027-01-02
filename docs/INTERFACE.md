@@ -6,7 +6,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
 ## 1. CLI Entrypoints (bin/)
 
 - See audio/docs/CLI.md and WORKSPACE_CLI.md for CLI flags, subcommands, and Make targets.
-- Entrypoints (13): audio_live.py, bundle_analysis.py, bundle_meeting_metas.py, bundle_summaries.py, clean_interview_audio.py, export_corpus_queue.py, import_recordings.py, migrate_audio_layout.py, prep_interview_audio.py, render_conversation_html.py, resolve_speakers.py, reversion_audio.py, run_meetings_pipeline.py
+- Entrypoints (14): audio.py, audio_live.py, bundle_analysis.py, bundle_meeting_metas.py, bundle_summaries.py, clean_interview_audio.py, export_corpus_queue.py, import_recordings.py, migrate_audio_layout.py, prep_interview_audio.py, render_conversation_html.py, resolve_speakers.py, reversion_audio.py, run_meetings_pipeline.py
 
 ## 2. Python Library Classes (lib/python/mxy/)
 
@@ -144,6 +144,75 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - runFfmpegWithProgress(self, cmd: List[str], total_sec: float, chunk_sec: float, total_chunks: int, out_dir: Path, job_key: str, phase: str, planned_chunks: List[Dict[str, Any]], pct_start: float, pct_span: float, job_id: str = '', started_at: Optional[float] = None, fixed_chunk_index: Optional[int] = None) -> None - Stream ffmpeg -progress pipe:1 while draining stderr concurrently.
   - processAudioFile(self, in_path: Path, chunk_mins: Optional[float] = None, overlap_secs: float = AudioChunkPlanner.DEFAULT_OVERLAP_DURATION_SECS, job_id: str = '', started_at: Optional[float] = None, profile: str = AudioChunkPlanner.PROFILE_AUTO, switch_profiles: Optional[Sequence[str]] = None) -> Dict[str, Any] - Filter, level, and slice in_path into canonical partXX_of_NN chunks.
   - queueAsyncPrepare(self, target_path: Path, chunk_mins: Optional[float] = None, overlap_secs: float = AudioChunkPlanner.DEFAULT_OVERLAP_DURATION_SECS, profile: str = AudioChunkPlanner.PROFILE_AUTO, switch_profiles: Optional[Sequence[str]] = None) -> Dict[str, Any] - Validate profile, deduplicate active dir jobs, and spawn worker.
+
+### audio/lib/python/mxy/audio/cli/CorpusCommands.py (85 lines, 3,123 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestCorpusCommands.py))
+
+- Summary: Category command handler for corpus|co audio CLI workflows.
+- Class CorpusCommands - Dispatch corpus|co subcommands to in-process audio/bin scripts.
+  - __init__(self, invoker: Optional[ScriptInvoker] = None, err: Optional[TextIO] = None) -> None - Initialize corpus handler with an injectable ScriptInvoker.
+  - subcommands(cls) -> Tuple[Tuple[str, str], ...] - Return (label, description) rows for dnd-style help rendering.
+  - aliases(cls) -> Tuple[str, ...] - Return category name and short alias tokens.
+  - flatVerbs(cls) -> Tuple[str, ...] - Return supported flat subcommand and alias tokens.
+  - dispatch(self, subcmd: str, argv: Sequence[str] = ()) -> int - Route a corpus subcommand and arguments to its target script.
+
+### audio/lib/python/mxy/audio/cli/MediaCommands.py (133 lines, 4,570 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestMediaCommands.py))
+
+- Summary: Category command handler for media|md audio CLI workflows.
+- Class MediaCommands - Dispatch media|md subcommands to in-process audio/bin scripts.
+  - __init__(self, invoker: Optional[ScriptInvoker] = None, err: Optional[TextIO] = None) -> None - Initialize media handler with an injectable ScriptInvoker.
+  - subcommands(cls) -> Tuple[Tuple[str, str], ...] - Return (label, description) rows for dnd-style help rendering.
+  - aliases(cls) -> Tuple[str, ...] - Return category name and short alias tokens.
+  - flatVerbs(cls) -> Tuple[str, ...] - Return supported flat subcommand and alias tokens.
+  - dispatch(self, subcmd: str, argv: Sequence[str] = ()) -> int - Route a media subcommand and arguments to its target script.
+
+### audio/lib/python/mxy/audio/cli/MeetingsCommands.py (137 lines, 5,131 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestMeetingsCommands.py))
+
+- Summary: Category command handler for meetings|mt audio CLI workflows.
+- Class MeetingsCommands - Dispatch meetings|mt subcommands to in-process audio/bin scripts.
+  - __init__(self, invoker: Optional[ScriptInvoker] = None, err: Optional[TextIO] = None) -> None - Initialize meetings handler with an injectable ScriptInvoker.
+  - subcommands(cls) -> Tuple[Tuple[str, str], ...] - Return (label, description) rows for dnd-style help rendering.
+  - aliases(cls) -> Tuple[str, ...] - Return category name and short alias tokens.
+  - flatVerbs(cls) -> Tuple[str, ...] - Return supported flat subcommand and alias tokens.
+  - dispatch(self, subcmd: str, argv: Sequence[str] = ()) -> int - Route a meetings subcommand and arguments to its target script.
+
+### audio/lib/python/mxy/audio/cli/Router.py (155 lines, 6,451 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestRouter.py))
+
+- Summary: Top-level categorized CLI router and dnd-style help formatter for maudio.
+- Class Router - Route maudio CLI arguments and render dnd-style help output.
+  - __init__(self, invoker: Optional[ScriptInvoker] = None, exe_path: Optional[Path | str] = None, out: Optional[TextIO] = None, err: Optional[TextIO] = None, input_fn: Optional[InputFn] = None) -> None - Initialize router with category handlers and injectable I/O seams.
+  - formatRow(cls, indent: int, label: str, desc: str) -> str - Format a single dnd-style help row with description at column 28.
+  - renderHelpsh(self, exe_path: Optional[Path | str] = None) -> str - Render full dnd-style help text with column-28 aligned descriptions.
+  - renderCategoryHelp(self, category: str) -> str - Render dnd-style help for a single category and its subcommands.
+  - dispatch(self, argv: Sequence[str]) -> int - Dispatch CLI arguments to help, REPL, category, or flat command.
+
+### audio/lib/python/mxy/audio/cli/ScriptInvoker.py (98 lines, 3,866 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestScriptInvoker.py))
+
+- Summary: In-process loader and invoker for audio/bin/*.py compatibility scripts.
+- Class ScriptInvoker - Resolve, cache, and execute audio/bin/*.py entrypoints in-process.
+  - __init__(self, bin_dir: Optional[Path] = None, invoker_fn: Optional[InvokerFn] = None, err: Optional[TextIO] = None) -> None - Initialize invoker anchored to audio/bin/ with optional test seam.
+  - binDir(self) -> Path - Return resolved audio/bin directory path.
+  - resolveScriptPath(self, script_name: str) -> Path - Resolve a script filename safely inside audio/bin/.
+  - loadModule(self, script_name: str) -> types.ModuleType - Load and cache a script module by filename via importlib.
+  - invoke(self, script_name: str, argv: Sequence[str] = ()) -> int - Execute target script in-process and normalize SystemExit to int.
+
+### audio/lib/python/mxy/audio/cli/ServerCommands.py (65 lines, 2,374 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestServerCommands.py))
+
+- Summary: Category command handler for server|sv audio CLI workflows.
+- Class ServerCommands - Dispatch server|sv subcommands to in-process audio/bin scripts.
+  - __init__(self, invoker: Optional[ScriptInvoker] = None, err: Optional[TextIO] = None) -> None - Initialize server handler with an injectable ScriptInvoker.
+  - subcommands(cls) -> Tuple[Tuple[str, str], ...] - Return (label, description) rows for dnd-style help rendering.
+  - aliases(cls) -> Tuple[str, ...] - Return category name and short alias tokens.
+  - flatVerbs(cls) -> Tuple[str, ...] - Return supported flat subcommand and alias tokens.
+  - dispatch(self, subcmd: str, argv: Sequence[str] = ()) -> int - Route a server subcommand and arguments to its target script.
+
+### audio/lib/python/mxy/audio/cli/ShellRepl.py (96 lines, 3,496 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestShellRepl.py))
+
+- Summary: Interactive REPL loop for the categorized maudio CLI.
+- Class ShellRepl - Read-eval-print loop dispatching maudio commands in-process.
+  - __init__(self, dispatch_fn: DispatchFn, prompt: str = 'maudio> ', out: Optional[TextIO] = None, err: Optional[TextIO] = None, input_fn: Optional[InputFn] = None) -> None - Initialize REPL with dispatch callback and injectable I/O seams.
+  - parseLine(self, raw_line: str) -> List[str] - Tokenize a single REPL line, ignoring blanks and # comments.
+  - executeLine(self, raw_line: str) -> Tuple[bool, int] - Execute one REPL line; return (keep_running, exit_code).
+  - run(self, lines: Optional[Iterable[str]] = None) -> int - Run interactive or scripted REPL loop, returning 0 on exit/EOF.
 
 ### audio/lib/python/mxy/audio/core/AudioRecordingCleaner.py (588 lines, 22,207 bytes | Test: OK (audio/tests/python/mxy/audio/core/TestAudioRecordingCleaner.py))
 

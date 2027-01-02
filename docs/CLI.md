@@ -45,6 +45,11 @@ Auto-generated Zero-CWD CLI and Make target index for audio.
 
 ## 2. CLI Entrypoints (bin/)
 
+### audio/bin/audio.py
+
+- **Summary:** Zero-CWD single-entrypoint categorized CLI for Metaxy Audio (maudio).
+- **Invoke:** python3 audio/bin/audio.py
+
 ### audio/bin/audio_live.py
 
 - **Summary:** Zero-CWD CLI for Metaudio Live Opus ingest, triggers, and co-pilot.

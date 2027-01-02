@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+AUDIO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+WS_ROOT="$(cd "${AUDIO_ROOT}/.." && pwd)"
+
+resolve_python() {
+  if [[ -n "${PYTHON:-}" && -x "${PYTHON}" ]]; then
+    printf '%s\n' "${PYTHON}"
+    return
+  fi
+  if [[ -n "${VIRTUAL_ENV:-}" && -x "${VIRTUAL_ENV}/bin/python3" ]]; then
+    printf '%s\n' "${VIRTUAL_ENV}/bin/python3"
+    return
+  fi
+  local cand
+  for cand in \
+    "${WS_ROOT}/.venv/bin/python3" \
+    "${WS_ROOT}/venv/bin/python3" \
+    "${WS_ROOT}/../.venv/bin/python3" \
+    "${WS_ROOT}/../venv/bin/python3"
+  do
+    if [[ -x "${cand}" ]]; then
+      printf '%s\n' "${cand}"
+      return
+    fi
+  done
+  command -v python3
+}
+
+PY_BIN="$(resolve_python)"
+export MAUDIO_EXE="${SCRIPT_DIR}/maudio"
+exec "${PY_BIN}" "${SCRIPT_DIR}/audio.py" "$@"

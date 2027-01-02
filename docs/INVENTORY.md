@@ -1,5 +1,5 @@
 # WORKSPACE INVENTORY: projects
-Scope: audio | Listed Files: 210 (3.26M)
+Scope: audio | Listed Files: 227 (3.32M)
 
 ## audio (5 files, 20.3K)
 - .gitignore | 1.3K 79L
@@ -8,7 +8,8 @@ Scope: audio | Listed Files: 210 (3.26M)
 - project.json | 207B 13L | json:dict(name,port,style,+1)
 - README.md | 549B 21L
 
-## audio/bin (13 files, 110.2K)
+## audio/bin (15 files, 112.6K)
+- audio.py | 1.6K 55L | cli; fn:resolveExePath,runCli,run_cli,+1
 - audio_live.py | 9.4K 278L | cli; fn:buildParser,build_parser,buildPortal,+4
 - bundle_analysis.py | 5.7K 184L | cli; fn:buildParser,build_parser,runCli,+2
 - bundle_meeting_metas.py | 6.1K 206L | cli; fn:inferCollectionFromPaths,infer_collection_from_paths,buildParser,+4
@@ -16,6 +17,7 @@ Scope: audio | Listed Files: 210 (3.26M)
 - clean_interview_audio.py | 7.5K 218L | cli; fn:buildParser,build_parser,runCli,+2
 - export_corpus_queue.py | 26.3K 726L | cli; fn:buildParser,build_parser,runCli,+2
 - import_recordings.py | 6.6K 210L | cli; fn:resolveTargetSlug,resolve_target_slug,buildParser,+4
+- maudio | 852B bin
 - migrate_audio_layout.py | 3.6K 119L | cli; fn:buildParser,build_parser,runCli,+2
 - prep_interview_audio.py | 6.7K 212L | cli; fn:buildParser,build_parser,formatWorkspaceReceiptPath,+6
 - render_conversation_html.py | 5.3K 173L | cli; fn:buildParser,build_parser,runCli,+2
@@ -29,14 +31,14 @@ Scope: audio | Listed Files: 210 (3.26M)
 - chunk_prompt_templates.md | 2.3K 35L
 - prompts_catalog.json | 129.4K 448L | json:dict(schema_version,catalog_sha12,prompts,+2)
 
-## audio/docs (8 files, 233.6K)
+## audio/docs (8 files, 240.0K)
 - AGENTS.md | 3.4K 52L
 - CHANGELOG.md | 17.4K 296L
-- CLI.md | 14.0K 263L
+- CLI.md | 14.1K 268L
 - DECISIONS.md | 3.6K 63L
 - DESIGN.md | 9.2K 144L
 - IMPLEMENTATION.md | 1.4K 25L
-- INTERFACE.md | 183.4K 1479L
+- INTERFACE.md | 189.7K 1548L
 - ROADMAP.md | 1.1K 23L
 
 ## audio/lib/javascript/mxy/audio (18 files, 368.1K)
@@ -111,6 +113,16 @@ Scope: audio | Listed Files: 210 (3.26M)
 - ChunkWaveManifestBuilder.py | 25.1K 604L | ✓test; cls:ChunkWaveManifestBuilder(11m:buildRawFileSpec,discoverPendingItems,ensureItemChunks,isRestaurantActive,computeCheckpoints,extractProperNounHints,resolveTranscribedChunk,extractPreviousChunkCarry,+3)
 - ChunkWavePacker.py | 11.8K 316L | ✓test; cls:ChunkWavePacker(5m:buildRawFileSpec,chunkDurationSec,partitionWaveChunks,buildWaveSprintDict,emitItemWaves)
 - FfmpegChunkEngine.py | 28.9K 729L | ✓test; cls:FfmpegChunkEngine(9m:getJobStatus,waitForJob,getDurationSeconds,probeChunkDuration,ensureChunkDurations,writeProgress,runFfmpegWithProgress,processAudioFile,+1)
+
+## audio/lib/python/mxy/audio/cli (8 files, 28.8K)
+- __init__.py | 457B 14L
+- CorpusCommands.py | 3.0K 85L | ✓test; cls:CorpusCommands(4m:subcommands,aliases,flatVerbs,dispatch)
+- MediaCommands.py | 4.5K 133L | ✓test; cls:MediaCommands(4m:subcommands,aliases,flatVerbs,dispatch)
+- MeetingsCommands.py | 5.0K 137L | ✓test; cls:MeetingsCommands(4m:subcommands,aliases,flatVerbs,dispatch)
+- Router.py | 6.3K 155L | ✓test; cls:Router(4m:formatRow,renderHelpsh,renderCategoryHelp,dispatch)
+- ScriptInvoker.py | 3.8K 98L | ✓test; cls:ScriptInvoker(4m:binDir,resolveScriptPath,loadModule,invoke)
+- ServerCommands.py | 2.3K 65L | ✓test; cls:ServerCommands(4m:subcommands,aliases,flatVerbs,dispatch)
+- ShellRepl.py | 3.4K 96L | ✓test; cls:ShellRepl(3m:parseLine,executeLine,run)
 
 ## audio/lib/python/mxy/audio/core (10 files, 147.6K)
 - __init__.py | 532B 16L
@@ -196,6 +208,15 @@ Scope: audio | Listed Files: 210 (3.26M)
 - TestChunkWaveManifestBuilder.py | 32.9K 747L | cli; cls:_StubPopen(2m),TestChunkWaveManifestBuilder(18m)
 - TestChunkWavePacker.py | 11.1K 263L | cli; cls:TestChunkWavePacker(8m)
 - TestFfmpegChunkEngine.py | 15.7K 363L | cli; cls:_FakePopen(2m),TestFfmpegChunkEngine(8m)
+
+## audio/tests/python/mxy/audio/cli (7 files, 30.2K)
+- TestCorpusCommands.py | 4.0K 107L | cli; cls:TestCorpusCommands(6m)
+- TestMediaCommands.py | 4.7K 118L | cli; cls:TestMediaCommands(6m)
+- TestMeetingsCommands.py | 5.0K 132L | cli; cls:TestMeetingsCommands(7m)
+- TestRouter.py | 6.3K 159L | cli; cls:TestRouter(7m)
+- TestScriptInvoker.py | 3.8K 96L | cli; cls:TestScriptInvoker(5m)
+- TestServerCommands.py | 2.8K 76L | cli; cls:TestServerCommands(4m)
+- TestShellRepl.py | 3.6K 99L | cli; cls:TestShellRepl(6m)
 
 ## audio/tests/python/mxy/audio/core (9 files, 80.8K)
 - TestAudioRecordingCleaner.py | 15.6K 362L | cli; cls:TestAudioRecordingCleaner(6m)
