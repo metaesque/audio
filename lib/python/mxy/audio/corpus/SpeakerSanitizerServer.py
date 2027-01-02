@@ -7,7 +7,7 @@ import re
 from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 from urllib.parse import parse_qs, urlsplit
 
-from mxy.audio import core, render  # AudioxWorkspacePaths, SpeakerSanitizerHtml
+from mxy.audio import chunk, core, render  # AudioxWorkspacePaths, SpeakerSanitizerHtml, TimestampCalibrator
 from mxy.core import web  # BlobStoreAdapter
 
 from .SpeakerAuditor import SpeakerAuditor
@@ -95,43 +95,8 @@ class SpeakerSanitizerServer:
 
     @classmethod
     def discoverAudioSources(cls, item_dir: Path) -> Dict[str, Any]:
-        """Inspect item_dir for original.m4a or canonical chunk .m4a fallbacks."""
-        master = item_dir / "original.m4a"
-        if master.is_file():
-            return {
-                "mode": "master",
-                "default": "original.m4a",
-                "files": ["original.m4a"],
-                "chunks": [],
-            }
-        chunks: List[Dict[str, Any]] = []
-        if item_dir.is_dir():
-            for child in sorted(item_dir.iterdir(), key=lambda p: p.name):
-                if not child.is_file():
-                    continue
-                m = _CHUNK_RE.match(child.name)
-                if not m:
-                    continue
-                start_s = int(m.group(3)) * 3600 + int(m.group(4)) * 60 + int(m.group(5))
-                end_s = int(m.group(6)) * 3600 + int(m.group(7)) * 60 + int(m.group(8))
-                chunks.append(
-                    {
-                        "part": int(m.group(1)),
-                        "total": int(m.group(2)),
-                        "filename": child.name,
-                        "start_sec": start_s,
-                        "end_sec": end_s,
-                    }
-                )
-        chunks.sort(key=lambda c: (c["start_sec"], c["part"], c["filename"]))
-        if chunks:
-            return {
-                "mode": "chunks",
-                "default": chunks[0]["filename"],
-                "files": [c["filename"] for c in chunks],
-                "chunks": chunks,
-            }
-        return {"mode": "none", "default": "", "files": [], "chunks": []}
+        """Delegate audio source discovery to TimestampCalibrator."""
+        return chunk.TimestampCalibrator.discoverAudioSources(item_dir)
 
     @classmethod
     def mapTurnAudio(
@@ -156,6 +121,14 @@ class SpeakerSanitizerServer:
                 if sec >= start_s:
                     chosen = chunk_meta
             offset = max(0, sec - int(chosen.get("start_sec") or 0))
+            raw_dur = chosen.get("duration_sec")
+            if raw_dur is not None:
+                try:
+                    dur_s = int(round(float(raw_dur)))
+                    if dur_s > 0:
+                        offset = min(offset, dur_s)
+                except (TypeError, ValueError):
+                    pass
             return str(chosen.get("filename") or ""), offset
         return "", sec
 

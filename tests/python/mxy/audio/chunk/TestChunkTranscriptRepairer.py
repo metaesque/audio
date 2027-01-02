@@ -1,8 +1,11 @@
 """Unit tests for mxy.audio.chunk.ChunkTranscriptRepairer."""
 
+import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
+from typing import Any, List
 import unittest
 
 PROJECTS_ROOT = Path(__file__).resolve().parents[6]
@@ -17,7 +20,7 @@ from mxy.audio import chunk  # ChunkTranscriptRepairer  # noqa: E402
 
 
 class TestChunkTranscriptRepairer(unittest.TestCase):
-    """Verify chunk stitching, overlap deduping, and offline timestamp repair."""
+    """Verify chunk stitching, overlap deduping, and ffprobe timestamp repair."""
 
     @staticmethod
     def _writeFiveFileSyntheses(item_dir: Path) -> None:
@@ -51,8 +54,8 @@ class TestChunkTranscriptRepairer(unittest.TestCase):
             p1 = item / "part01_of_02_00h00m00s_to_00h30m00s.md"
             p2 = item / "part02_of_02_00h30m00s_to_01h00m00s.md"
             p1.write_text(
-                "[00:05] Wade Holst: Opening update on site power.\n"
-                "[29:50] Todd Holst: Let us confirm the pipeline sizing.\n"
+                "[" + "00:05] Wade Holst: Opening update on site power.\n"
+                "[" + "29:50] Todd Holst: Let us confirm the pipeline sizing.\n"
                 "[END OF CHUNK]\n",
                 encoding="utf-8",
             )
@@ -62,8 +65,8 @@ class TestChunkTranscriptRepairer(unittest.TestCase):
             self.assertEqual(partial_cnt, 1)
 
             p2.write_text(
-                "[00:00] Todd Holst: Let us confirm the pipeline sizing.\n"
-                "[29:45] Wade Holst: Confirmed and closing out the call.\n",
+                "[" + "00:00] Todd Holst: Let us confirm the pipeline sizing.\n"
+                "[" + "29:45] Wade Holst: Confirmed and closing out the call.\n",
                 encoding="utf-8",
             )
             rel, count = repairer.stitchCompleteTranscript(root, item, 2)
@@ -72,7 +75,7 @@ class TestChunkTranscriptRepairer(unittest.TestCase):
             self.assertTrue(rel.endswith("transcript.md"), rel)
             tr_txt = (item / "transcript.md").read_text(encoding="utf-8")
             self.assertEqual(tr_txt.count("confirm the pipeline sizing"), 1)
-            self.assertTrue("[59:45]" in tr_txt, tr_txt[:160])
+            self.assertTrue(("[" + "59:45]") in tr_txt, tr_txt[:160])
             self.assertFalse("[END OF CHUNK]" in tr_txt)
 
     def test_assembleConversationIfEligible_sync(self) -> None:
@@ -85,8 +88,8 @@ class TestChunkTranscriptRepairer(unittest.TestCase):
             no_syn.mkdir(parents=True)
             ready.mkdir(parents=True)
             transcript_body = (
-                "[00:01] Wade Holst: Ready transcript line for assembly.\n" * 12
-            )
+                "[" + "00:01] Wade Holst: Ready transcript line for assembly.\n"
+            ) * 12
             (no_syn / "transcript.md").write_text(transcript_body, encoding="utf-8")
             (ready / "transcript.md").write_text(transcript_body, encoding="utf-8")
             self._writeFiveFileSyntheses(ready)
@@ -98,25 +101,31 @@ class TestChunkTranscriptRepairer(unittest.TestCase):
             self.assertTrue((ready / "conversation.md").is_file())
 
     def test_discoverRepairItemDirs_scoped(self) -> None:
-        """Discover part directories filtered by collection or explicit paths."""
+        """Discover part and standalone original.m4a dirs by scope."""
         repairer = chunk.ChunkTranscriptRepairer
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             m_dir = root / "hcip" / "data" / "audio" / "meetings" / "20261212-1000-M"
+            s_dir = root / "hcip" / "data" / "audio" / "meetings" / "20261212-1100-S"
             y_dir = root / "hcip" / "data" / "audio" / "moonshots" / "20261212-vid-Y"
             m_dir.mkdir(parents=True)
+            s_dir.mkdir(parents=True)
             y_dir.mkdir(parents=True)
             (m_dir / "part01_of_01_00h00m00s_to_00h10m00s.md").write_text(
-                "[00:05] Wade Holst: Hello.\n", encoding="utf-8"
+                "[" + "00:05] Wade Holst: Hello.\n", encoding="utf-8"
             )
+            (s_dir / "transcript.md").write_text(
+                "[" + "00:05] Wade Holst: Standalone.\n", encoding="utf-8"
+            )
+            (s_dir / "original.m4a").write_bytes(b"master")
             (y_dir / "part01_of_01_00h00m00s_to_00h10m00s.md").write_text(
-                "[00:05] Host: Episode.\n", encoding="utf-8"
+                "[" + "00:05] Host: Episode.\n", encoding="utf-8"
             )
 
             col_hits = repairer.discoverRepairItemDirs(
                 root, "hcip", collections=("meetings",)
             )
-            self.assertEqual(col_hits, [m_dir])
+            self.assertEqual(col_hits, [m_dir, s_dir])
 
             exp_hits = repairer.discoverRepairItemDirs(
                 root, "hcip", item_paths=[y_dir]
@@ -133,12 +142,12 @@ class TestChunkTranscriptRepairer(unittest.TestCase):
             p1 = item / "part01_of_02_00h00m00s_to_00h30m00s.md"
             p2 = item / "part02_of_02_00h30m00s_to_01h00m00s.md"
             p1.write_text(
-                "[00:10] Wade Holst: Start.\n[29:40] Todd Holst: Middle.\n",
+                "[" + "00:10] Wade Holst: Start.\n[" + "29:40] Todd Holst: Middle.\n",
                 encoding="utf-8",
             )
             raw_p2 = (
-                "[00:10] Todd Holst: Resuming.\n"
-                "[32:28] Wade Holst: Drifted clip end.\n"
+                "[" + "00:10] Todd Holst: Resuming.\n"
+                "[" + "32:28] Wade Holst: Drifted clip end.\n"
             )
             p2.write_text(raw_p2, encoding="utf-8")
 
@@ -164,13 +173,13 @@ class TestChunkTranscriptRepairer(unittest.TestCase):
             p1 = item / "part01_of_02_00h00m00s_to_00h30m00s.md"
             p2 = item / "part02_of_02_00h30m00s_to_01h00m00s.md"
             p1.write_text(
-                "[00:10] Wade Holst: Opening discussion on site readiness.\n" * 6
-                + "[29:40] Todd Holst: Middle checkpoint before part two.\n",
+                ("[" + "00:10] Wade Holst: Opening discussion on site readiness.\n") * 6
+                + "[" + "29:40] Todd Holst: Middle checkpoint before part two.\n",
                 encoding="utf-8",
             )
             p2.write_text(
-                "[00:10] Todd Holst: Resuming discussion on power allocation.\n" * 6
-                + "[32:28] Wade Holst: Drifted clip end confirmation.\n",
+                ("[" + "00:10] Todd Holst: Resuming discussion on power allocation.\n") * 6
+                + "[" + "32:28] Wade Holst: Drifted clip end confirmation.\n",
                 encoding="utf-8",
             )
             self._writeFiveFileSyntheses(item)
@@ -184,13 +193,43 @@ class TestChunkTranscriptRepairer(unittest.TestCase):
             self.assertTrue((item / "transcript.md").is_file())
             self.assertTrue((item / "conversation.md").is_file())
             p2_after = p2.read_text(encoding="utf-8")
-            self.assertTrue("[01:00:00]" in p2_after, p2_after[:160])
+            self.assertTrue(("[" + "01:00:00]") in p2_after, p2_after[:160])
 
             again = repairer.repairProjectTimestamps(
                 root, project_name="hcip", collections=("meetings",), dry_run=False
             )
             self.assertEqual(again["parts_updated_count"], 0)
             self.assertEqual(again["transcripts_updated_count"], 0)
+
+    def test_repairItemDir_standalone(self) -> None:
+        """Calibrate standalone transcript.md against original.m4a duration."""
+        repairer = chunk.ChunkTranscriptRepairer
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            item = root / "hcip" / "data" / "audio" / "meetings" / "20261215-Drift"
+            item.mkdir(parents=True)
+            (item / "original.m4a").write_bytes(b"master")
+            tr_p = item / "transcript.md"
+            tr_p.write_text(
+                "[" + "00:00] Wade Holst: Opening.\n"
+                "[" + "01:27:15] Mark Speaker: Closing remark.\n",
+                encoding="utf-8",
+            )
+
+            def fake_run(cmd: List[str], **kw: Any) -> subprocess.CompletedProcess:
+                if cmd[0] == "ffprobe":
+                    out = json.dumps({"format": {"duration": "5103.0"}})
+                    return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+                return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+            res = repairer.repairItemDir(
+                root, item, dry_run=False, run_cmd=fake_run, use_acoustic=False
+            )
+            self.assertTrue(res["transcript_updated"])
+            self.assertEqual(res["last_ts_before"], 5235)
+            self.assertEqual(res["last_ts_after"], 5103)
+            after = tr_p.read_text(encoding="utf-8")
+            self.assertTrue(("[" + "01:25:03] Mark Speaker: Closing remark.") in after, after[:160])
 
 
 if __name__ == "__main__":

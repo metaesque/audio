@@ -1,20 +1,20 @@
 # WORKSPACE INVENTORY: projects
-Scope: audio | Listed Files: 227 (3.32M)
+Scope: audio | Listed Files: 229 (3.38M)
 
-## audio (5 files, 20.3K)
+## audio (5 files, 20.6K)
 - .gitignore | 1.3K 79L
 - LICENSE | 10.5K 190L
-- Makefile | 7.8K 141L
+- Makefile | 8.1K 145L
 - project.json | 207B 13L | json:dict(name,port,style,+1)
 - README.md | 549B 21L
 
-## audio/bin (15 files, 112.6K)
+## audio/bin (15 files, 114.1K)
 - audio.py | 1.6K 55L | cli; fn:resolveExePath,runCli,run_cli,+1
 - audio_live.py | 9.4K 278L | cli; fn:buildParser,build_parser,buildPortal,+4
 - bundle_analysis.py | 5.7K 184L | cli; fn:buildParser,build_parser,runCli,+2
 - bundle_meeting_metas.py | 6.1K 206L | cli; fn:inferCollectionFromPaths,infer_collection_from_paths,buildParser,+4
 - bundle_summaries.py | 1.7K 54L | cli; fn:buildParser,build_parser,runCli,+2
-- clean_interview_audio.py | 7.5K 218L | cli; fn:buildParser,build_parser,runCli,+2
+- clean_interview_audio.py | 9.0K 261L | cli; fn:buildParser,build_parser,runCli,+2
 - export_corpus_queue.py | 26.3K 726L | cli; fn:buildParser,build_parser,runCli,+2
 - import_recordings.py | 6.6K 210L | cli; fn:resolveTargetSlug,resolve_target_slug,buildParser,+4
 - maudio | 852B bin
@@ -25,20 +25,20 @@ Scope: audio | Listed Files: 227 (3.32M)
 - reversion_audio.py | 4.4K 146L | cli; fn:purgeVersionedSummaries,purge_versioned_summaries,buildParser,+4
 - run_meetings_pipeline.py | 13.0K 379L | cli; fn:resolveWorkspacePython,resolve_workspace_python,buildParser,+4
 
-## audio/data (4 files, 132.7K)
+## audio/data (4 files, 133.1K)
 - .gitignore | 63B 4L
 - audiox_defaults.json | 1000B 46L | json:dict(schemaVersion,defaultProject,defaultCollection,+7)
 - chunk_prompt_templates.md | 2.3K 35L
-- prompts_catalog.json | 129.4K 448L | json:dict(schema_version,catalog_sha12,prompts,+2)
+- prompts_catalog.json | 129.8K 448L | json:dict(schema_version,catalog_sha12,prompts,+2)
 
-## audio/docs (8 files, 240.0K)
+## audio/docs (8 files, 242.5K)
 - AGENTS.md | 3.4K 52L
 - CHANGELOG.md | 17.4K 296L
-- CLI.md | 14.1K 268L
+- CLI.md | 14.5K 273L
 - DECISIONS.md | 3.6K 63L
 - DESIGN.md | 9.2K 144L
 - IMPLEMENTATION.md | 1.4K 25L
-- INTERFACE.md | 189.7K 1548L
+- INTERFACE.md | 191.8K 1562L
 - ROADMAP.md | 1.1K 23L
 
 ## audio/lib/javascript/mxy/audio (18 files, 368.1K)
@@ -102,23 +102,24 @@ Scope: audio | Listed Files: 227 (3.32M)
 ## audio/lib/python/mxy/audio (1 files, 1.3K)
 - __init__.py | 1.3K 42L
 
-## audio/lib/python/mxy/audio/chunk (10 files, 186.6K)
+## audio/lib/python/mxy/audio/chunk (11 files, 218.1K)
 - __init__.py | 533B 16L
 - AudioChunkPlanner.py | 21.9K 559L | ✓test; cls:AudioChunkPlanner(9m:buildAfChain,resolveProfileTimeline,resolveChunkFilterSpec,chunkSecondsFromMinutes,formatHhmmss,formatCumulativeMmss,formatPartChunkFilename,buildChunkMetadata,+1)
 - AudioxBridgeHandler.py | 21.2K 575L | ✓test; cls:AudioxBridgeHandler(6m:createServer,log_message,isAllowedOrigin,do_OPTIONS,do_GET,do_POST)
 - ChunkPromptRenderer.py | 18.7K 491L | ✓test; cls:ChunkPromptRenderer(13m:formatContextPackName,normalizeModelOption,normalizeGearOption,formatSlashHeader,computeClipCheckpoints,extractProperNounHints,cleanUtteranceLine,extractPreviousCarry,+5)
 - ChunkTimestampNormalizer.py | 18.4K 481L | ✓test; cls:ChunkTimestampNormalizer(12m:parseSeconds,formatTimestamp,formatClipTimestamp,canonicalizeSpeaker,cleanPayload,resolveBounds,computeShiftOffset,normalizeMarkdown,+4)
 - ChunkTranscriptPostHook.py | 27.9K 658L | ✓test; cls:ChunkTranscriptPostHook(11m:parseTimestampSeconds,parseChunkDescriptor,collectSpeakerRoster,normalizeChunkMarkdown,mergeContinuationLines,isChunkTruncated,buildContinuationUpdate,stitchCompleteTranscript,+3)
-- ChunkTranscriptRepairer.py | 12.3K 311L | ✓test; cls:ChunkTranscriptRepairer(5m:stitchCompleteTranscript,assembleConversationIfEligible,discoverRepairItemDirs,repairItemDir,repairProjectTimestamps)
+- ChunkTranscriptRepairer.py | 16.9K 418L | ✓test; cls:ChunkTranscriptRepairer(5m:stitchCompleteTranscript,assembleConversationIfEligible,discoverRepairItemDirs,repairItemDir,repairProjectTimestamps)
 - ChunkWaveManifestBuilder.py | 25.1K 604L | ✓test; cls:ChunkWaveManifestBuilder(11m:buildRawFileSpec,discoverPendingItems,ensureItemChunks,isRestaurantActive,computeCheckpoints,extractProperNounHints,resolveTranscribedChunk,extractPreviousChunkCarry,+3)
 - ChunkWavePacker.py | 11.8K 316L | ✓test; cls:ChunkWavePacker(5m:buildRawFileSpec,chunkDurationSec,partitionWaveChunks,buildWaveSprintDict,emitItemWaves)
 - FfmpegChunkEngine.py | 28.9K 729L | ✓test; cls:FfmpegChunkEngine(9m:getJobStatus,waitForJob,getDurationSeconds,probeChunkDuration,ensureChunkDurations,writeProgress,runFfmpegWithProgress,processAudioFile,+1)
+- TimestampCalibrator.py | 26.9K 693L | ✓test; cls:TimestampCalibrator(7m:probeMediaMeta,detectSpeechWindows,buildChunkTimeline,calibratePartMarkdown,calibrateTranscriptMarkdown,alignItemDir,discoverAudioSources)
 
-## audio/lib/python/mxy/audio/cli (8 files, 28.8K)
+## audio/lib/python/mxy/audio/cli (8 files, 29.7K)
 - __init__.py | 457B 14L
 - CorpusCommands.py | 3.0K 85L | ✓test; cls:CorpusCommands(4m:subcommands,aliases,flatVerbs,dispatch)
 - MediaCommands.py | 4.5K 133L | ✓test; cls:MediaCommands(4m:subcommands,aliases,flatVerbs,dispatch)
-- MeetingsCommands.py | 5.0K 137L | ✓test; cls:MeetingsCommands(4m:subcommands,aliases,flatVerbs,dispatch)
+- MeetingsCommands.py | 5.9K 157L | ✓test; cls:MeetingsCommands(4m:subcommands,aliases,flatVerbs,dispatch)
 - Router.py | 6.3K 155L | ✓test; cls:Router(4m:formatRow,renderHelpsh,renderCategoryHelp,dispatch)
 - ScriptInvoker.py | 3.8K 98L | ✓test; cls:ScriptInvoker(4m:binDir,resolveScriptPath,loadModule,invoke)
 - ServerCommands.py | 2.3K 65L | ✓test; cls:ServerCommands(4m:subcommands,aliases,flatVerbs,dispatch)
@@ -136,7 +137,7 @@ Scope: audio | Listed Files: 227 (3.32M)
 - RecorderMediaProber.py | 14.6K 374L | ✓test; cls:RecorderMediaProber(5m:computeFileSha256,slugifyTitle,probeMediaMeta,deriveEdmontonTimestamp,discoverSources)
 - SymlinkMaintainer.py | 14.8K 403L | ✓test; cls:SymlinkMaintainer(8m:parseLayerBVersion,listConversationVersions,resolveLayerBPath,resolveActiveLayerBPath,findHighestCompleteVersion,syncItemSymlink,syncRollupSymlinks,syncTree)
 
-## audio/lib/python/mxy/audio/corpus (23 files, 368.9K)
+## audio/lib/python/mxy/audio/corpus (23 files, 367.9K)
 - __init__.py | 994B 23L
 - AnalysisRollupBundler.py | 19.1K 513L | ✓test; cls:AnalysisRollupBundler(11m:resolveBundleKind,normalizeYmdBound,extractItemDateYmd,formatIsoDate,isLegacyLayerASummary,extractAnalysisSection1,resolveExplicitItemPath,discoverCandidates,+3)
 - BridgeWaveClient.py | 8.5K 226L | ✓test; cls:BridgeWaveClient(6m:buildHeaders,isLoopbackUrl,buildOpener,resolvePackName,postJson,stageWave)
@@ -157,7 +158,7 @@ Scope: audio | Listed Files: 227 (3.32M)
 - SpeakerContextInferrer.py | 21.3K 503L | ✓test; cls:SpeakerContextInferrer(9m:isCandidatePerson,extractSlugCandidates,extractMarkdownCandidates,loadProjectRoster,extractCandidateHints,samePerson,inferTwoUnknownOrder,inferAutoContextItem,+1)
 - SpeakerInteractivePrompt.py | 5.7K 153L | ✓test; cls:SpeakerInteractivePrompt(4m:formatItemHeader,formatSampleLines,promptSingleUnknown,runInteractive)
 - SpeakerPatcher.py | 22.6K 594L | ✓test; cls:SpeakerPatcher(10m:parseMapSpecs,resolveItemMappings,rewriteTranscriptMarkdown,upsertContextSpeakers,patchItem,applyMappings,applyTriage,runInteractive,+2)
-- SpeakerSanitizerServer.py | 29.9K 742L | ✓test; cls:SpeakerSanitizerServer(11m:isLoopbackOrigin,parseTimestampSec,discoverAudioSources,mapTurnAudio,resolveItemDir,buildState,getSamples,applySpeakers,+3)
+- SpeakerSanitizerServer.py | 28.8K 715L | ✓test; cls:SpeakerSanitizerServer(11m:isLoopbackOrigin,parseTimestampSec,discoverAudioSources,mapTurnAudio,resolveItemDir,buildState,getSamples,applySpeakers,+3)
 - SpeakerTriage.py | 20.1K 536L | ✓test; cls:SpeakerTriage(6m:isMetadataNoise,filterCandidateNames,extractContextCandidates,exportTriage,loadResolutionMap,applyTriage)
 - SummaryRollupBundler.py | 2.7K 77L | ✓test; cls:SummaryRollupBundler(2m:discoverCandidates,bundleToFile)
 
@@ -169,14 +170,14 @@ Scope: audio | Listed Files: 227 (3.32M)
 - MetaudioWebPortal.py | 23.1K 643L | ✓test; cls:MetaudioWebPortal(7m:buildDefaultPolicy,issueTriggerToken,rewriteBorgAlias,authenticateLiveRequest,dispatchLiveApi,dispatchRequest,createHttpServer)
 - WarmKvVoiceCopilot.py | 20.0K 527L | ✓test; cls:WarmKvVoiceCopilot(9m:computePrefixHash,scrubSpokenText,mockTtsWav,mockChatAdapter,discoverProjectContextFiles,loadPinnedPrefix,buildMessages,synthesizeSpeech,+1)
 
-## audio/lib/python/mxy/audio/render (7 files, 114.7K)
+## audio/lib/python/mxy/audio/render (7 files, 116.9K)
 - __init__.py | 538B 16L
 - ConversationDomBuilder.py | 23.1K 612L | ✓test; cls:ConversationDomBuilder(9m:renderInline,buildSectionTree,computeSectionMetrics,speakerColorClass,renderListGroups,renderLeafBlock,renderSectionNode,renderTocNodes,+1)
 - ConversationHtmlRenderer.py | 14.8K 402L | ✓test; cls:ConversationHtmlRenderer(11m:parseTimestampSeconds,resolveNearestTurnSecond,stripSingleMatchedBackticks,renderInline,splitTableRow,parseMarkdownBlocks,buildSectionTree,renderMarkdownToHtml,+3)
 - ConversationHtmlTheme.py | 23.3K 452L | ✓test; cls:ConversationHtmlTheme(8m:buildElement,expandTags,renderThemeVariablesCss,renderLayoutChromeCss,renderSectionCardCss,renderContentCss,renderClientScript,buildShellTemplate)
 - ConversationMarkdownParser.py | 18.8K 514L | ✓test; cls:ConversationMarkdownParser(5m:parseTimestampSeconds,resolveNearestTurnSecond,stripSingleMatchedBackticks,splitTableRow,parseMarkdownBlocks)
 - ConversationSectionLayout.py | 8.8K 222L | ✓test; cls:ConversationSectionLayout(5m:classifyPillar,shouldExpandSection,annotateSectionRoots,computeNodeMetrics,computeTreeMetrics)
-- SpeakerSanitizerHtml.py | 25.3K 495L | ✓test; cls:SpeakerSanitizerHtml(8m:escape,openTag,closeTag,wrapTag,renderCss,renderClientJs,renderBody,renderPage)
+- SpeakerSanitizerHtml.py | 27.5K 530L | ✓test; cls:SpeakerSanitizerHtml(8m:escape,openTag,closeTag,wrapTag,renderCss,renderClientJs,renderBody,renderPage)
 
 ## audio/tests/javascript/mxy/audio (18 files, 167.4K)
 - TestAudioxBridgeClient.js | 3.3K 105L
@@ -198,21 +199,22 @@ Scope: audio | Listed Files: 227 (3.32M)
 - TestTranscriptionSessionTracker.js | 3.3K 94L
 - TestTurnHarvestCoordinator.js | 7.7K 243L
 
-## audio/tests/python/mxy/audio/chunk (9 files, 138.0K)
+## audio/tests/python/mxy/audio/chunk (10 files, 149.9K)
 - TestAudioChunkPlanner.py | 9.9K 246L | cli; cls:TestAudioChunkPlanner(8m)
 - TestAudioxBridgeHandler.py | 20.2K 496L | cli; cls:_SingleChunkPopen(2m),TestAudioxBridgeHandler(6m)
 - TestChunkPromptRenderer.py | 10.3K 243L | cli; cls:TestChunkPromptRenderer(10m)
 - TestChunkTimestampNormalizer.py | 11.1K 254L | cli; cls:TestChunkTimestampNormalizer(11m)
 - TestChunkTranscriptPostHook.py | 18.0K 414L | cli; cls:TestChunkTranscriptPostHook(8m)
-- TestChunkTranscriptRepairer.py | 8.8K 197L | cli; cls:TestChunkTranscriptRepairer(5m)
+- TestChunkTranscriptRepairer.py | 10.8K 236L | cli; cls:TestChunkTranscriptRepairer(6m)
 - TestChunkWaveManifestBuilder.py | 32.9K 747L | cli; cls:_StubPopen(2m),TestChunkWaveManifestBuilder(18m)
 - TestChunkWavePacker.py | 11.1K 263L | cli; cls:TestChunkWavePacker(8m)
 - TestFfmpegChunkEngine.py | 15.7K 363L | cli; cls:_FakePopen(2m),TestFfmpegChunkEngine(8m)
+- TestTimestampCalibrator.py | 10.0K 233L | cli; cls:TestTimestampCalibrator(7m)
 
-## audio/tests/python/mxy/audio/cli (7 files, 30.2K)
+## audio/tests/python/mxy/audio/cli (7 files, 32.2K)
 - TestCorpusCommands.py | 4.0K 107L | cli; cls:TestCorpusCommands(6m)
 - TestMediaCommands.py | 4.7K 118L | cli; cls:TestMediaCommands(6m)
-- TestMeetingsCommands.py | 5.0K 132L | cli; cls:TestMeetingsCommands(7m)
+- TestMeetingsCommands.py | 7.0K 193L | cli; cls:TestMeetingsCommands(8m)
 - TestRouter.py | 6.3K 159L | cli; cls:TestRouter(7m)
 - TestScriptInvoker.py | 3.8K 96L | cli; cls:TestScriptInvoker(5m)
 - TestServerCommands.py | 2.8K 76L | cli; cls:TestServerCommands(4m)
@@ -229,7 +231,7 @@ Scope: audio | Listed Files: 227 (3.32M)
 - TestRecorderMediaProber.py | 5.1K 135L | cli; cls:TestRecorderMediaProber(3m)
 - TestSymlinkMaintainer.py | 5.0K 123L | cli; cls:TestSymlinkMaintainer(4m)
 
-## audio/tests/python/mxy/audio/corpus (22 files, 286.6K)
+## audio/tests/python/mxy/audio/corpus (22 files, 287.7K)
 - TestAnalysisRollupBundler.py | 8.5K 200L | cli; cls:TestAnalysisRollupBundler(4m)
 - TestBridgeWaveClient.py | 10.8K 282L | cli; cls:_FakeHttpResponse(3m),TestBridgeWaveClient(7m)
 - TestChainLockRecoverer.py | 17.8K 430L | cli; cls:TestChainLockRecoverer(13m)
@@ -249,7 +251,7 @@ Scope: audio | Listed Files: 227 (3.32M)
 - TestSpeakerContextInferrer.py | 7.5K 186L | cli; cls:TestSpeakerContextInferrer(10m)
 - TestSpeakerInteractivePrompt.py | 6.0K 154L | cli; cls:TestSpeakerInteractivePrompt(4m)
 - TestSpeakerPatcher.py | 15.2K 394L | cli; cls:TestSpeakerPatcher(10m)
-- TestSpeakerSanitizerServer.py | 18.1K 444L | cli; cls:TestSpeakerSanitizerServer(21m)
+- TestSpeakerSanitizerServer.py | 19.2K 470L | cli; cls:TestSpeakerSanitizerServer(22m)
 - TestSpeakerTriage.py | 10.9K 258L | cli; cls:TestSpeakerTriage(7m)
 - TestSummaryRollupBundler.py | 7.8K 188L | cli; cls:TestSummaryRollupBundler(3m)
 
@@ -260,13 +262,13 @@ Scope: audio | Listed Files: 227 (3.32M)
 - TestMetaudioWebPortal.py | 19.6K 537L | cli; cls:_StepClock(0m),TestMetaudioWebPortal(10m)
 - TestWarmKvVoiceCopilot.py | 16.6K 435L | cli; cls:_StepClock(0m),TestWarmKvVoiceCopilot(9m)
 
-## audio/tests/python/mxy/audio/render (6 files, 36.7K)
+## audio/tests/python/mxy/audio/render (6 files, 37.1K)
 - TestConversationDomBuilder.py | 5.5K 146L | cli; cls:TestConversationDomBuilder(4m)
 - TestConversationHtmlRenderer.py | 13.3K 329L | cli; cls:TestConversationHtmlRenderer(6m)
 - TestConversationHtmlTheme.py | 4.3K 119L | cli; cls:TestConversationHtmlTheme(4m)
 - TestConversationMarkdownParser.py | 5.0K 142L | cli; cls:TestConversationMarkdownParser(4m)
 - TestConversationSectionLayout.py | 4.7K 128L | cli; cls:TestConversationSectionLayout(3m)
-- TestSpeakerSanitizerHtml.py | 3.9K 96L | cli; cls:TestSpeakerSanitizerHtml(8m)
+- TestSpeakerSanitizerHtml.py | 4.3K 104L | cli; cls:TestSpeakerSanitizerHtml(8m)
 
 ## audio/web (4 files, 20.7K)
 - app.js | 12.3K 394L | fn:el,hydrateAuthFromLocation,buildAuthHeaders,+17

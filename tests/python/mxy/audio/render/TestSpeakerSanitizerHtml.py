@@ -53,7 +53,7 @@ class TestSpeakerSanitizerHtml(unittest.TestCase):
         self._assertHas(css, ".turn-row.target")
 
     def test_renderClientJs(self) -> None:
-        """Verify client JS wires API endpoints, audio cueing, and shortcuts."""
+        """Verify client JS wires APIs, offset trim, seek guard, and shortcuts."""
         js = render.SpeakerSanitizerHtml.renderClientJs(api_base="/sub")
         self._assertHas(js, 'const API_BASE = "/sub";')
         self._assertHas(js, "/api/state")
@@ -61,13 +61,17 @@ class TestSpeakerSanitizerHtml(unittest.TestCase):
         self._assertHas(js, "/api/samples?")
         self._assertHas(js, "/api/apply")
         self._assertHas(js, "cueMeetingAudio")
+        self._assertHas(js, "seekOffsets")
+        self._assertHas(js, "adjustSeekOffset")
+        self._assertHas(js, "Number.isFinite(player.duration)")
+        self._assertHas(js, "Seek clamped to audio duration.")
         self._assertHas(js, "ArrowLeft")
         self._assertHas(js, "ArrowRight")
         self._assertHas(js, "Space")
         self._assertHas(js, "datalist")
 
     def test_renderBody(self) -> None:
-        """Verify body contains sidebar, detail root, and HTML5 audio bar."""
+        """Verify body contains sidebar, detail root, offset controls, and player."""
         body = render.SpeakerSanitizerHtml.renderBody(
             title="Test Sanitizer", project="hcip"
         )
@@ -76,6 +80,10 @@ class TestSpeakerSanitizerHtml(unittest.TestCase):
         self._assertHas(body, 'id="audio-player"')
         self._assertHas(body, 'id="btn-play"')
         self._assertHas(body, 'id="btn-speed"')
+        self._assertHas(body, 'id="btn-off-dec"')
+        self._assertHas(body, 'id="offset-badge"')
+        self._assertHas(body, 'id="btn-off-inc"')
+        self._assertHas(body, 'id="btn-off-reset"')
         self._assertHas(body, "Test Sanitizer")
 
     def test_renderPage(self) -> None:
@@ -85,7 +93,7 @@ class TestSpeakerSanitizerHtml(unittest.TestCase):
         )
         self.assertTrue(page.startswith("<!DOCTYPE html>"))
         self._assertHas(page, "<title>HCIP Speakers</title>")
-        self._assertHas(page, "<audio id=\"audio-player\"")
+        self._assertHas(page, '<audio id="audio-player"')
         self.assertFalse(
             "https://cdn" in page,
             f"Unexpected external CDN reference in {len(page)}B page",

@@ -136,6 +136,32 @@ class TestSpeakerSanitizerServer(unittest.TestCase):
             self.assertEqual(fname, "part02_of_02_00h30m00s_to_01h00m00s.m4a")
             self.assertEqual(offset, 310)
 
+    def test_mapTurnAudio_clamp(self) -> None:
+        """Clamp chunk-mode seek offset against cached duration_sec."""
+        with tempfile.TemporaryDirectory() as tmp:
+            _, meetings, _ = self._buildWorkspace(tmp)
+            m2 = meetings / "20270101-1400-ChunksOnly"
+            (m2 / "progress.json").write_text(
+                json.dumps(
+                    {
+                        "phase": "completed",
+                        "chunks": [
+                            {
+                                "filename": "part02_of_02_00h30m00s_to_01h00m00s.m4a",
+                                "duration_sec": 1755.0,
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            info = corpus.SpeakerSanitizerServer.discoverAudioSources(m2)
+            fname, offset = corpus.SpeakerSanitizerServer.mapTurnAudio(
+                "[" + "59:55]", info
+            )
+            self.assertEqual(fname, "part02_of_02_00h30m00s_to_01h00m00s.m4a")
+            self.assertEqual(offset, 1755)
+
     def test_resolveItemDir_traversal(self) -> None:
         """Verify traversal segments outside audiox_root are rejected."""
         with tempfile.TemporaryDirectory() as tmp:

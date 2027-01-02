@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Zero-CWD CLI for audiox chunk cleanup, timestamp repair, and retirement."""
+"""Zero-CWD CLI for audiox chunk cleanup, timestamp alignment, and retirement."""
 
 import argparse
+import json
 from pathlib import Path
 import sys
 from typing import Optional, Sequence
@@ -13,7 +14,7 @@ for _p in (COMMON_LIB, LIB_PYTHON):
     if _p.is_dir() and str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from mxy.audio import chunk  # ChunkTranscriptPostHook  # noqa: E402
+from mxy.audio import chunk  # ChunkTimestampNormalizer, ChunkTranscriptRepairer  # noqa: E402
 from mxy.audio import core  # AudioRecordingCleaner, AudioxWorkspacePaths  # noqa: E402
 
 BYTES_PER_MIB: float = 1024.0 * 1024.0
@@ -24,8 +25,8 @@ def buildParser(paths: core.AudioxWorkspacePaths) -> argparse.ArgumentParser:
     default_audio_dir = paths.defaultAudioRoot()
     parser = argparse.ArgumentParser(
         description=(
-            "Purge regenerable audiox intermediates, repair chunk timestamps, "
-            "sync symlinks, or retire ext/ and top-level shims."
+            "Purge regenerable audiox intermediates, calibrate chunk/meeting "
+            "timestamps, sync symlinks, or retire ext/ and top-level shims."
         )
     )
     parser.add_argument(
@@ -47,9 +48,34 @@ def buildParser(paths: core.AudioxWorkspacePaths) -> argparse.ArgumentParser:
         help="Domain project when paths are omitted (default: hcip)",
     )
     parser.add_argument(
+        "--collections",
+        nargs="*",
+        default=None,
+        help="Optional collection slugs to scope timestamp calibration.",
+    )
+    parser.add_argument(
         "--repair-timestamps",
         action="store_true",
-        help="Re-normalize part*_of_*.md timestamps and re-stitch transcript.md.",
+        help="Calibrate part and transcript.md timestamps against ffprobe durations.",
+    )
+    parser.add_argument(
+        "--acoustic",
+        dest="use_acoustic",
+        action="store_true",
+        default=True,
+        help="Enable ffmpeg silencedetect speech-onset anchoring (default).",
+    )
+    parser.add_argument(
+        "--no-acoustic",
+        dest="use_acoustic",
+        action="store_false",
+        help="Disable ffmpeg silencedetect speech-onset anchoring.",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Emit machine-readable JSON summary for timestamp calibration.",
     )
     parser.add_argument(
         "--retire-ext",
@@ -81,6 +107,17 @@ def build_parser(paths: core.AudioxWorkspacePaths) -> argparse.ArgumentParser:
     return buildParser(paths)
 
 
+def _formatDriftNote(res: dict) -> str:
+    """Format before->after max timestamp drift note when available."""
+    before = res.get("last_ts_before")
+    after = res.get("last_ts_after")
+    drift = int(res.get("max_drift_sec") or 0)
+    if before is None or after is None or (before == after and drift == 0):
+        return ""
+    fmt = chunk.ChunkTimestampNormalizer.formatTimestamp
+    return f" ({fmt(before)} -> {fmt(after)}, max drift {drift}s)"
+
+
 def _printRepairSummary(summary: dict, dry_run: bool, quiet: bool) -> None:
     """Print per-item and aggregate timestamp repair summary lines."""
     tag = "[REPAIR DRY-RUN]" if dry_run else "[REPAIR]"
@@ -89,10 +126,11 @@ def _printRepairSummary(summary: dict, dry_run: bool, quiet: bool) -> None:
             p_cnt = len(res["parts_updated"])
             r_cnt = len(res["parts_rescaled"])
             tr_note = " + transcript.md" if res["transcript_updated"] else ""
+            drift_note = _formatDriftNote(res)
             if p_cnt > 0 or res["transcript_updated"]:
                 print(
                     f"  {tag} {res['item']}/ -> {p_cnt} part(s) updated"
-                    f" ({r_cnt} rescaled){tr_note}"
+                    f" ({r_cnt} rescaled){tr_note}{drift_note}"
                 )
             else:
                 print(f"  [SKIP:OK] {res['item']}/ (timestamps already canonical)")
@@ -143,7 +181,7 @@ def _printCleanSummary(summary: dict, dry_run: bool, quiet: bool) -> None:
 
 
 def runCli(argv: Optional[Sequence[str]] = None) -> int:
-    """Execute timestamp repair, chunk cleanup, or shim/ext retirement."""
+    """Execute timestamp calibration, chunk cleanup, or shim/ext retirement."""
     boot_paths = core.AudioxWorkspacePaths()
     args = buildParser(boot_paths).parse_args(argv)
     proj_root = (
@@ -156,13 +194,18 @@ def runCli(argv: Optional[Sequence[str]] = None) -> int:
     )
 
     if args.repair_timestamps:
-        rep = chunk.ChunkTranscriptPostHook.repairProjectTimestamps(
+        rep = chunk.ChunkTranscriptRepairer.repairProjectTimestamps(
             paths.projects_root,
             project_name=args.project,
+            collections=args.collections,
             item_paths=args.paths or None,
             dry_run=bool(args.dry_run),
+            use_acoustic=bool(args.use_acoustic),
         )
-        _printRepairSummary(rep, bool(args.dry_run), bool(args.quiet))
+        if args.as_json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+        else:
+            _printRepairSummary(rep, bool(args.dry_run), bool(args.quiet))
         return 0
 
     if args.retire_ext:

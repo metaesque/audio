@@ -18,7 +18,8 @@ Auto-generated Zero-CWD CLI and Make target index for audio.
 - **make -C audio meetings-fix** - Launch loopback browser speaker sanitizer UI with audio playback for HCIP meetings
 - **make -C audio meetings-export-triage** - Export consolidated SPEAKER_TRIAGE.md and speaker_resolutions.json across HCIP meetings
 - **make -C audio meetings-apply-triage** - Apply confirmed names from speaker_resolutions.json across HCIP meetings atomically
-- **make -C audio meetings-repair-timestamps** - Re-normalize chunk timestamps and re-stitch transcript.md across HCIP meetings
+- **make -C audio meetings-repair-timestamps** - Calibrate chunk and transcript.md timestamps via ffprobe across HCIP meetings
+- **make -C audio meetings-repair-timestamps-dry** - Dry-run preview of ffprobe timestamp calibration across HCIP meetings
 - **make -C audio meetings-transcribe-waves** - Auto-chunk pending HCIP meetings and export scoped transcribe_chunk waves
 - **make -C audio meetings-synthesize-waves** - Export scoped 5-file synthesis waves and compile HCIP meetings HTML
 - **make -C audio meetings-html** - Assemble conversation.md and compile conversation.html across HCIP meetings only
@@ -117,13 +118,17 @@ Auto-generated Zero-CWD CLI and Make target index for audio.
 
 ### audio/bin/clean_interview_audio.py
 
-- **Summary:** Zero-CWD CLI for audiox chunk cleanup, timestamp repair, and retirement.
+- **Summary:** Zero-CWD CLI for audiox chunk cleanup, timestamp alignment, and retirement.
 - **Invoke:** python3 audio/bin/clean_interview_audio.py
 - **Options:**
   - paths
   - --projects-root PATH - Optional PROJECTS_ROOT override.
   - --project - Domain project when paths are omitted (default: hcip)
-  - --repair-timestamps - Re-normalize part*_of_*.md timestamps and re-stitch transcript.md.
+  - --collections - Optional collection slugs to scope timestamp calibration.
+  - --repair-timestamps - Calibrate part and transcript.md timestamps against ffprobe durations.
+  - --acoustic - Enable ffmpeg silencedetect speech-onset anchoring (default).
+  - --no-acoustic - Disable ffmpeg silencedetect speech-onset anchoring.
+  - --json - Emit machine-readable JSON summary for timestamp calibration.
   - --retire-ext - Remove retired audio/ext/, MV3 manifests, and vendored JS.
   - --retire-shims - Remove retired top-level mxy.audio shims, shim tests, and *.bak.
   - -n, --dry-run - Preview removable files, repairs, and symlink updates without writes

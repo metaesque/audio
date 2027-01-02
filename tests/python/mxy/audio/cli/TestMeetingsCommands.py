@@ -93,6 +93,58 @@ class TestMeetingsCommands(unittest.TestCase):
             ],
         )
 
+    def test_dispatch_align(self) -> None:
+        """Route align and al to clean_interview_audio.py with default scope."""
+        handler, calls, _ = self._makeHandler()
+        self.assertEqual(handler.dispatch("align", []), 0)
+        self.assertEqual(handler.dispatch("al", ["--dry-run", "--no-acoustic"]), 0)
+        self.assertEqual(
+            handler.dispatch(
+                "align",
+                ["--project", "demo", "--collections", "calls", "--repair-timestamps"],
+            ),
+            0,
+        )
+        self.assertEqual(handler.dispatch("align", ["--help"]), 0)
+        self.assertEqual(
+            calls,
+            [
+                (
+                    "clean_interview_audio.py",
+                    [
+                        "--project",
+                        "hcip",
+                        "--collections",
+                        "meetings",
+                        "--repair-timestamps",
+                    ],
+                ),
+                (
+                    "clean_interview_audio.py",
+                    [
+                        "--project",
+                        "hcip",
+                        "--collections",
+                        "meetings",
+                        "--repair-timestamps",
+                        "--dry-run",
+                        "--no-acoustic",
+                    ],
+                ),
+                (
+                    "clean_interview_audio.py",
+                    [
+                        "--project",
+                        "demo",
+                        "--collections",
+                        "calls",
+                        "--repair-timestamps",
+                    ],
+                ),
+                ("clean_interview_audio.py", ["--help"]),
+            ],
+        )
+
     def test_dispatch_speakers(self) -> None:
         """Prepend --ui for bare fix while forwarding explicit flags and sp/speakers."""
         handler, calls, _ = self._makeHandler()
@@ -122,9 +174,18 @@ class TestMeetingsCommands(unittest.TestCase):
         labels = [row[0] for row in cli.MeetingsCommands.subcommands()]
         self.assertEqual(
             labels,
-            ["status|st", "run|rn", "transcribe|tr", "synthesize|sy", "fix|sp"],
+            [
+                "status|st",
+                "run|rn",
+                "transcribe|tr",
+                "synthesize|sy",
+                "align|al",
+                "fix|sp",
+            ],
         )
         self.assertEqual(cli.MeetingsCommands.aliases(), ("meetings", "mt"))
+        self.assertTrue("align" in cli.MeetingsCommands.flatVerbs())
+        self.assertTrue("al" in cli.MeetingsCommands.flatVerbs())
         self.assertTrue("speakers" in cli.MeetingsCommands.flatVerbs())
 
 

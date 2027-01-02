@@ -27,9 +27,10 @@ include ../.Makefile.inherit
 	meetings-status meetings-transcribe meetings-analyze-all meetings-preflight \
 	meetings-audit-speakers meetings-sanitize-speakers meetings-fix \
 	meetings-export-triage meetings-apply-triage meetings-repair-timestamps \
-	meetings-transcribe-waves meetings-synthesize-waves meetings-html \
-	rollup-analysis rollup-summaries clean-chunks clean-chunks-dry \
-	clean-top-shims-dry clean-top-shims migrate-dry migrate
+	meetings-repair-timestamps-dry meetings-transcribe-waves \
+	meetings-synthesize-waves meetings-html rollup-analysis rollup-summaries \
+	clean-chunks clean-chunks-dry clean-top-shims-dry clean-top-shims \
+	migrate-dry migrate
 
 import: ## Import novel Recorder downloads into hcip/data/audio/meetings and seed context.md
 	@$(PYTHON) "$(PROJECT_DIR)/bin/import_recordings.py"
@@ -73,8 +74,11 @@ meetings-export-triage: ## Export consolidated SPEAKER_TRIAGE.md and speaker_res
 meetings-apply-triage: ## Apply confirmed names from speaker_resolutions.json across HCIP meetings atomically
 	@$(PYTHON) "$(PROJECT_DIR)/bin/resolve_speakers.py" --project hcip --collections meetings --apply-triage
 
-meetings-repair-timestamps: ## Re-normalize chunk timestamps and re-stitch transcript.md across HCIP meetings
-	@$(PYTHON) "$(PROJECT_DIR)/bin/clean_interview_audio.py" --project hcip --repair-timestamps
+meetings-repair-timestamps: ## Calibrate chunk and transcript.md timestamps via ffprobe across HCIP meetings
+	@$(PYTHON) "$(PROJECT_DIR)/bin/clean_interview_audio.py" --project hcip --collections meetings --repair-timestamps
+
+meetings-repair-timestamps-dry: ## Dry-run preview of ffprobe timestamp calibration across HCIP meetings
+	@$(PYTHON) "$(PROJECT_DIR)/bin/clean_interview_audio.py" --project hcip --collections meetings --repair-timestamps --dry-run
 
 meetings-transcribe-waves: ## Auto-chunk pending HCIP meetings and export scoped transcribe_chunk waves
 	@$(PYTHON) "$(PROJECT_DIR)/bin/export_corpus_queue.py" --project hcip --collections meetings --transcribe

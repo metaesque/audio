@@ -89,16 +89,16 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - repairProjectTimestamps(cls, projects_root: Path, project_name: str = 'hcip', collections: Optional[Sequence[str]] = None, item_paths: Optional[Sequence[str | Path]] = None, dry_run: bool = False) -> Dict[str, Any] - Re-normalize part*_of_*.md timestamps and re-stitch transcript.md offline.
   - registerWithDispatcher(cls, dispatcher_cls: Any) -> str - Register ChunkTranscriptPostHook on CorpusPostBatchHookDispatcher.
 
-### audio/lib/python/mxy/audio/chunk/ChunkTranscriptRepairer.py (311 lines, 12,611 bytes | Test: OK (audio/tests/python/mxy/audio/chunk/TestChunkTranscriptRepairer.py))
+### audio/lib/python/mxy/audio/chunk/ChunkTranscriptRepairer.py (418 lines, 17,324 bytes | Test: OK (audio/tests/python/mxy/audio/chunk/TestChunkTranscriptRepairer.py))
 
 - Summary: Multi-part chunk transcript stitcher and offline timestamp repairer.
 - WMC Imports: mxy.audio (corpus), mxy.core (workspace)
 - Class ChunkTranscriptRepairer - Stitches completed chunk parts and repairs drifted timestamps offline.
   - stitchCompleteTranscript(cls, projects_root: Path, item_dir: Path, total_parts: int) -> Tuple[Optional[str], int] - Atomically stitch and overlap-dedupe part01..partNN files.
   - assembleConversationIfEligible(cls, projects_root: Path, item_dirs: Sequence[Path]) -> List[str] - Refresh conversation.md when transcript.md and syntheses coexist.
-  - discoverRepairItemDirs(cls, root: Path, project_name: str, collections: Optional[Sequence[str]] = None, item_paths: Optional[Sequence[str | Path]] = None) -> List[Path] - Discover unique item directories containing part*_of_*.md files.
-  - repairItemDir(cls, root: Path, item_dir: Path, dry_run: bool = False) -> Dict[str, Any] - Re-normalize part files and re-stitch transcript.md for one item.
-  - repairProjectTimestamps(cls, projects_root: Path, project_name: str = 'hcip', collections: Optional[Sequence[str]] = None, item_paths: Optional[Sequence[str | Path]] = None, dry_run: bool = False) -> Dict[str, Any] - Re-normalize part*_of_*.md timestamps and re-stitch transcript.md.
+  - discoverRepairItemDirs(cls, root: Path, project_name: str, collections: Optional[Sequence[str]] = None, item_paths: Optional[Sequence[str | Path]] = None) -> List[Path] - Discover item dirs with part*_of_*.md or transcript.md + original.m4a.
+  - repairItemDir(cls, root: Path, item_dir: Path, dry_run: bool = False, run_cmd: Optional[Callable[..., Any]] = None, use_acoustic: bool = True) -> Dict[str, Any] - Re-normalize part files or standalone transcript.md for one item.
+  - repairProjectTimestamps(cls, projects_root: Path, project_name: str = 'hcip', collections: Optional[Sequence[str]] = None, item_paths: Optional[Sequence[str | Path]] = None, dry_run: bool = False, run_cmd: Optional[Callable[..., Any]] = None, use_acoustic: bool = True) -> Dict[str, Any] - Re-normalize part*_of_*.md and standalone transcript.md timestamps.
 
 ### audio/lib/python/mxy/audio/chunk/ChunkWaveManifestBuilder.py (604 lines, 25,653 bytes | Test: OK (audio/tests/python/mxy/audio/chunk/TestChunkWaveManifestBuilder.py))
 
@@ -145,6 +145,20 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - processAudioFile(self, in_path: Path, chunk_mins: Optional[float] = None, overlap_secs: float = AudioChunkPlanner.DEFAULT_OVERLAP_DURATION_SECS, job_id: str = '', started_at: Optional[float] = None, profile: str = AudioChunkPlanner.PROFILE_AUTO, switch_profiles: Optional[Sequence[str]] = None) -> Dict[str, Any] - Filter, level, and slice in_path into canonical partXX_of_NN chunks.
   - queueAsyncPrepare(self, target_path: Path, chunk_mins: Optional[float] = None, overlap_secs: float = AudioChunkPlanner.DEFAULT_OVERLAP_DURATION_SECS, profile: str = AudioChunkPlanner.PROFILE_AUTO, switch_profiles: Optional[Sequence[str]] = None) -> Dict[str, Any] - Validate profile, deduplicate active dir jobs, and spawn worker.
 
+### audio/lib/python/mxy/audio/chunk/TimestampCalibrator.py (693 lines, 27,532 bytes | Test: OK (audio/tests/python/mxy/audio/chunk/TestTimestampCalibrator.py))
+
+- Summary: FFprobe chunk-boundary and acoustic speech-onset timestamp calibrator.
+- WMC Imports: mxy.core (workspace)
+- Class TimestampCalibrator - Anchors transcript timestamps to ffprobe durations and speech windows.
+  - __init__(self, run_cmd: Optional[Callable[..., subprocess.CompletedProcess]] = None, use_acoustic: bool = True) -> None - Initialize calibrator with injectable subprocess runner.
+  - probeMediaMeta(self, media_path: Path, fallback_sec: Optional[float] = None) -> Dict[str, Any] - Probe media duration and PTS start offset via ffprobe with fallback.
+  - detectSpeechWindows(self, media_path: Path, duration_sec: Optional[float] = None, noise_db: float = DEFAULT_NOISE_DB, min_silence_sec: float = DEFAULT_MIN_SILENCE_SECS) -> List[Tuple[float, float]] - Detect active speech intervals by inverting ffmpeg silencedetect.
+  - buildChunkTimeline(self, item_dir: Path, descriptors: Optional[Sequence[Mapping[str, Any]]] = None) -> Dict[str, Any] - Anchor chunk bounds to probed durations, overlaps, and original.m4a.
+  - calibratePartMarkdown(self, markdown_text: str, chunk_bounds: Mapping[str, Any], speech_windows: Optional[Sequence[Tuple[float, float]]] = None) -> Dict[str, Any] - Calibrate one chunk part markdown against true chunk boundaries.
+  - calibrateTranscriptMarkdown(self, markdown_text: str, master_duration_sec: float, speech_windows: Optional[Sequence[Tuple[float, float]]] = None) -> Dict[str, Any] - Calibrate standalone transcript.md against original.m4a duration.
+  - alignItemDir(self, projects_root: Path, item_dir: Path, dry_run: bool = False, use_acoustic: Optional[bool] = None) -> Dict[str, Any] - Calibrate part files or standalone transcript.md inside item_dir.
+  - discoverAudioSources(cls, item_dir: Path) -> Dict[str, Any] - Discover original.m4a or canonical chunk .m4a files with cached spans.
+
 ### audio/lib/python/mxy/audio/cli/CorpusCommands.py (85 lines, 3,123 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestCorpusCommands.py))
 
 - Summary: Category command handler for corpus|co audio CLI workflows.
@@ -165,7 +179,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - flatVerbs(cls) -> Tuple[str, ...] - Return supported flat subcommand and alias tokens.
   - dispatch(self, subcmd: str, argv: Sequence[str] = ()) -> int - Route a media subcommand and arguments to its target script.
 
-### audio/lib/python/mxy/audio/cli/MeetingsCommands.py (137 lines, 5,131 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestMeetingsCommands.py))
+### audio/lib/python/mxy/audio/cli/MeetingsCommands.py (157 lines, 6,043 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestMeetingsCommands.py))
 
 - Summary: Category command handler for meetings|mt audio CLI workflows.
 - Class MeetingsCommands - Dispatch meetings|mt subcommands to in-process audio/bin scripts.
@@ -606,15 +620,15 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - evaluateWaveGate(self, project_name: str = SpeakerAuditor.DEFAULT_PROJECT, collections: Optional[Sequence[str]] = None, queued_items: Optional[Sequence[str]] = None, allow_unknown: bool = False, dry_run: bool = False) -> Dict[str, Any] - Evaluate unknown-speaker warning or synthesis wave blocking gate.
   - stageWaveToBridge(cls, projects_root: Path, wave: Mapping[str, Any], bridge_url: str = DEFAULT_BRIDGE_URL, http_post_fn: Optional[Callable[..., Dict[str, Any]]] = None, mode: str = 'stage', target_selector: str = 'new') -> Dict[str, Any] - Stage a synthesis or transcription wave onto /composer-queue.
 
-### audio/lib/python/mxy/audio/corpus/SpeakerSanitizerServer.py (742 lines, 30,587 bytes | Test: OK (audio/tests/python/mxy/audio/corpus/TestSpeakerSanitizerServer.py))
+### audio/lib/python/mxy/audio/corpus/SpeakerSanitizerServer.py (715 lines, 29,530 bytes | Test: OK (audio/tests/python/mxy/audio/corpus/TestSpeakerSanitizerServer.py))
 
 - Summary: Loopback HTTP server and Range audio streamer for speaker sanitization.
-- WMC Imports: mxy.audio (core, render), mxy.core (web)
+- WMC Imports: mxy.audio (chunk, core, render), mxy.core (web)
 - Class SpeakerSanitizerServer - Serves the loopback speaker sanitizer UI, Range audio, and patch APIs.
   - __init__(self, paths: Optional[core.AudioxWorkspacePaths] = None, project_name: str = DEFAULT_PROJECT, collections: Optional[Sequence[str]] = None, audiox_root: Optional[Path] = None, auditor: Optional[SpeakerAuditor] = None, inferrer: Optional[SpeakerContextInferrer] = None, patcher: Optional[SpeakerPatcher] = None, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, out_stream: Any = None) -> None - Bind workspace paths, speaker collaborators, and loopback endpoint.
   - isLoopbackOrigin(cls, origin: Optional[str]) -> bool - Return True when Origin is absent or targets a loopback host.
   - parseTimestampSec(cls, raw_ts: str) -> int - Parse [MM:SS] or [HH:MM:SS] text into non-negative integer seconds.
-  - discoverAudioSources(cls, item_dir: Path) -> Dict[str, Any] - Inspect item_dir for original.m4a or canonical chunk .m4a fallbacks.
+  - discoverAudioSources(cls, item_dir: Path) -> Dict[str, Any] - Delegate audio source discovery to TimestampCalibrator.
   - mapTurnAudio(cls, timestamp_str: str, audio_info: Mapping[str, Any]) -> Tuple[str, int] - Map a transcript timestamp to (audio_filename, offset_seconds).
   - resolveItemDir(self, collection: str, item_name: str) -> Optional[Path] - Resolve a contained meeting directory under audiox_root, or None.
   - buildState(self) -> Dict[str, Any] - Audit scoped collections and build the browser UI state payload.
@@ -784,7 +798,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - computeNodeMetrics(cls, sec_node: Dict[str, Any]) -> Dict[str, int] - Count nested subsections and transcript dialogue turns in sec_node.
   - computeTreeMetrics(cls, roots: Sequence[Dict[str, Any]]) -> Dict[str, int] - Aggregate total root pillars, nested subsections, and turns.
 
-### audio/lib/python/mxy/audio/render/SpeakerSanitizerHtml.py (495 lines, 25,872 bytes | Test: OK (audio/tests/python/mxy/audio/render/TestSpeakerSanitizerHtml.py))
+### audio/lib/python/mxy/audio/render/SpeakerSanitizerHtml.py (530 lines, 28,179 bytes | Test: OK (audio/tests/python/mxy/audio/render/TestSpeakerSanitizerHtml.py))
 
 - Summary: Zero-CDN HTML5 speaker sanitizer workbench renderer for mxy.audio.
 - Class SpeakerSanitizerHtml - Renders the sanitizer-safe zero-CDN HTML5 speaker sanitizer page.

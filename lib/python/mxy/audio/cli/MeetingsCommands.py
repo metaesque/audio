@@ -17,6 +17,7 @@ class MeetingsCommands:
         ("run|rn", "Run autonomous multi-wave meeting pipeline"),
         ("transcribe|tr", "Run raw .m4a chunk transcription waves"),
         ("synthesize|sy", "Export 5-file synthesis waves and compile HTML"),
+        ("align|al", "Calibrate meeting timestamps via ffprobe and speech onset"),
         ("fix|sp", "Audit, sanitize, or launch speaker fix UI"),
     )
     _SPEAKER_MODE_FLAGS = frozenset(
@@ -64,6 +65,8 @@ class MeetingsCommands:
             "tr",
             "synthesize",
             "sy",
+            "align",
+            "al",
             "fix",
             "sp",
             "speakers",
@@ -81,6 +84,8 @@ class MeetingsCommands:
             return self._runTranscribe(args)
         if cmd in ("synthesize", "sy"):
             return self._runSynthesize(args)
+        if cmd in ("align", "al"):
+            return self._runAlign(args)
         if cmd in ("fix", "sp", "speakers"):
             return self._runSpeakers(cmd, args)
         print(
@@ -118,6 +123,21 @@ class MeetingsCommands:
             prefix.append("--synthesize")
         return self._invoker.invoke(
             "export_corpus_queue.py", [*prefix, *args]
+        )
+
+    def _runAlign(self, args: List[str]) -> int:
+        """Dispatch align|al to clean_interview_audio.py --repair-timestamps."""
+        if self._hasFlag(args, ("-h", "--help")):
+            return self._invoker.invoke("clean_interview_audio.py", args)
+        prefix: List[str] = []
+        if not self._hasFlag(args, ("--project",)):
+            prefix.extend(["--project", "hcip"])
+        if not self._hasFlag(args, ("--collections",)):
+            prefix.extend(["--collections", "meetings"])
+        if not self._hasFlag(args, ("--repair-timestamps",)):
+            prefix.append("--repair-timestamps")
+        return self._invoker.invoke(
+            "clean_interview_audio.py", [*prefix, *args]
         )
 
     def _runSpeakers(self, cmd: str, args: List[str]) -> int:
