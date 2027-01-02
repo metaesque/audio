@@ -28,6 +28,7 @@ class AudioRecordingCleaner:
     PROJECT_JSON_FILENAME: str = "audiox_project.json"
     CHANNELS_JSON_FILENAME: str = "channels.json"
     ITEM_META_JSON_FILENAME: str = "item_meta.json"
+    CAPTION_BACKUP_MD_FILENAME: str = "transcript.caption_auto.md"
 
     MIN_CONVERSATION_BYTES: int = 400
     MIN_TRANSCRIPT_BYTES: int = 400
@@ -69,6 +70,7 @@ class AudioRecordingCleaner:
             "normalized_master.m4a",
             "verbatim_transcript.md",
             "synthesis_resume_bundle.md",
+            "yt_info.json",
         }
     )
 
@@ -76,6 +78,7 @@ class AudioRecordingCleaner:
         {
             SOURCE_AUDIO_FILENAME,
             TRANSCRIPT_MD_FILENAME,
+            CAPTION_BACKUP_MD_FILENAME,
             CONTEXT_MD_FILENAME,
             CONTEXT_PROPOSED_MD_FILENAME,
             ANALYSIS_MD_FILENAME,
@@ -126,8 +129,11 @@ class AudioRecordingCleaner:
         """Return True if filename is a regenerable chunk or scratch file."""
         if cls.isProtectedFilename(filename) or cls.isPartialFilename(filename):
             return False
+        low = filename.lower()
         if (
             filename in cls.REMOVABLE_EXACT_FILENAMES
+            or low.endswith(".info.json")
+            or low.startswith("_yt_scratch")
             or cls.RESUME_BUNDLE_RE.match(filename)
         ):
             return True

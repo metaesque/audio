@@ -6,7 +6,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
 ## 1. CLI Entrypoints (bin/)
 
 - See audio/docs/CLI.md and WORKSPACE_CLI.md for CLI flags, subcommands, and Make targets.
-- Entrypoints (14): audio.py, audio_live.py, bundle_analysis.py, bundle_meeting_metas.py, bundle_summaries.py, clean_interview_audio.py, export_corpus_queue.py, import_recordings.py, migrate_audio_layout.py, prep_interview_audio.py, render_conversation_html.py, resolve_speakers.py, reversion_audio.py, run_meetings_pipeline.py
+- Entrypoints (15): audio.py, audio_live.py, bundle_analysis.py, bundle_meeting_metas.py, bundle_summaries.py, clean_interview_audio.py, diarize_youtube.py, export_corpus_queue.py, import_recordings.py, migrate_audio_layout.py, prep_interview_audio.py, render_conversation_html.py, resolve_speakers.py, reversion_audio.py, run_meetings_pipeline.py
 
 ## 2. Python Library Classes (lib/python/mxy/)
 
@@ -72,10 +72,10 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - mergeContinuation(cls, base_text: str, cont_text: str, chunk_desc: Optional[Mapping[str, Any]] = None, roster: Optional[Sequence[str]] = None) -> Dict[str, Any] - Normalize and merge a continuation transcript onto base_text cleanly.
   - dedupeSegments(cls, segments: Sequence[str], window_lines: int = OVERLAP_WINDOW_LINES) -> List[str] - Deduplicate overlapping boundary turns across adjacent chunk segments.
 
-### audio/lib/python/mxy/audio/chunk/ChunkTranscriptPostHook.py (658 lines, 28,552 bytes | Test: OK (audio/tests/python/mxy/audio/chunk/TestChunkTranscriptPostHook.py))
+### audio/lib/python/mxy/audio/chunk/ChunkTranscriptPostHook.py (720 lines, 30,870 bytes | Test: OK (audio/tests/python/mxy/audio/chunk/TestChunkTranscriptPostHook.py))
 
 - Summary: Post-batch transcribe_chunk normalizer, truncation recovery, and stitcher.
-- WMC Imports: mxy.audio (corpus), mxy.core (workspace)
+- WMC Imports: mxy.audio (corpus), mxy.core (workspace), mxy.audio (core)
 - Class ChunkTranscriptPostHook - Normalizes chunk transcripts, queues continuations, and stitches output.
   - parseTimestampSeconds(cls, raw_ts: str) -> Optional[int] - Parse MM:SS, MMM:SS, or HH:MM:SS into non-negative integer seconds.
   - parseChunkDescriptor(cls, item_dir: Path, md_filename: str, run_cmd: Optional[Callable[..., Any]] = None) -> Optional[Dict[str, Any]] - Parse part index, total parts, continuation index, and time bounds.
@@ -84,7 +84,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - mergeContinuationLines(cls, base_text: str, cont_text: str, chunk_desc: Optional[Mapping[str, Any]] = None, roster: Optional[Sequence[str]] = None) -> Dict[str, Any] - Normalize and merge a continuation payload onto base_text cleanly.
   - isChunkTruncated(cls, norm_info: Mapping[str, Any], chunk_desc: Optional[Mapping[str, Any]]) -> bool - Return True when normalized chunk ends early before verified end_sec.
   - buildContinuationUpdate(cls, projects_root: Path, item_dir: Path, base_md: Path, chunk_desc: Mapping[str, Any], norm_info: Mapping[str, Any], next_cont_idx: int, batch_id: str = '', model: Optional[str] = '4 Neon', gear: str = 'MED') -> Dict[str, Any] - Build SPRINT_UPDATE insert_next batch with clip-local timestamps.
-  - stitchCompleteTranscript(cls, projects_root: Path, item_dir: Path, total_parts: int) -> Tuple[Optional[str], int] - Atomically stitch and overlap-dedupe part01..partNN files.
+  - stitchCompleteTranscript(cls, projects_root: Path, item_dir: Path, total_parts: int) -> Tuple[Optional[str], int] - Atomically stitch part01..partNN files and promote provenance.
   - runHook(cls, projects_root: Path, body: Mapping[str, Any], resolved_targets: Optional[Sequence[Tuple[str, Path]]] = None) -> Dict[str, Any] - Execute transcribe_chunk normalization, truncation, and stitching.
   - repairProjectTimestamps(cls, projects_root: Path, project_name: str = 'hcip', collections: Optional[Sequence[str]] = None, item_paths: Optional[Sequence[str | Path]] = None, dry_run: bool = False) -> Dict[str, Any] - Re-normalize part*_of_*.md timestamps and re-stitch transcript.md offline.
   - registerWithDispatcher(cls, dispatcher_cls: Any) -> str - Register ChunkTranscriptPostHook on CorpusPostBatchHookDispatcher.
@@ -159,7 +159,22 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - alignItemDir(self, projects_root: Path, item_dir: Path, dry_run: bool = False, use_acoustic: Optional[bool] = None) -> Dict[str, Any] - Calibrate part files or standalone transcript.md inside item_dir.
   - discoverAudioSources(cls, item_dir: Path) -> Dict[str, Any] - Discover original.m4a or canonical chunk .m4a files with cached spans.
 
-### audio/lib/python/mxy/audio/cli/CorpusCommands.py (85 lines, 3,123 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestCorpusCommands.py))
+### audio/lib/python/mxy/audio/chunk/YtAudioChunkSlicer.py (458 lines, 17,652 bytes | Test: OK (audio/tests/python/mxy/audio/chunk/TestYtAudioChunkSlicer.py))
+
+- Summary: Auto-cleaned yt-dlp scratch audio downloader and ffprobe PTS chunk slicer.
+- WMC Imports: mxy.core (workspace)
+- Class YtAudioChunkSlicer - Downloads YouTube audio to temp scratch and slices PTS-probed chunks.
+  - __init__(self, run_cmd: Optional[Callable[..., subprocess.CompletedProcess]] = None, which_fn: Optional[Callable[[str], Optional[str]]] = None, local_source_resolver: Optional[LocalSourceResolver] = None, scratch_parent: Optional[Path] = None, python_exe: Optional[str] = None) -> None - Initialize slicer with injectable subprocess and scratch seams.
+  - extractVideoId(cls, video_id_or_url: str) -> str - Extract 11-character YouTube video ID from a bare ID or URL.
+  - buildYoutubeUrl(cls, video_id_or_url: str) -> str - Normalize a bare 11-char video_id or watch URL safely.
+  - resolveYtDlpCommand(self) -> List[str] - Resolve yt-dlp binary path or fall back to python -m yt_dlp.
+  - probePtsMeta(self, media_path: Path, fallback_duration_sec: float = 0.0, fallback_pts_sec: float = 0.0) -> Dict[str, Any] - Probe audio stream duration and start_time PTS offset via ffprobe.
+  - downloadToScratch(self, video_id_or_url: str, scratch_dir: Path) -> Dict[str, Any] - Download audio-only stream and metadata JSON into scratch_dir.
+  - sliceScratchAudio(self, source_audio: Path, item_dir: Path, chunk_mins: Optional[float] = None, fallback_duration_sec: float = 0.0) -> Dict[str, Any] - Slice source_audio into item_dir chunks with exact ffprobe PTS.
+  - writeProgressManifest(cls, item_dir: Path, chunks: Sequence[Mapping[str, Any]], video_id: str = '', master_duration_sec: float = 0.0, master_pts_offset_sec: float = 0.0, acoustic_profile: str = 'default_interview') -> Path - Persist progress.json with PTS offsets for downstream wave builders.
+  - extractAndSlice(self, video_id_or_url: str, item_dir: Path, chunk_mins: Optional[float] = None, dry_run: bool = False) -> Dict[str, Any] - Download YouTube audio into auto-cleaned scratch and slice chunks.
+
+### audio/lib/python/mxy/audio/cli/CorpusCommands.py (90 lines, 3,357 bytes | Test: OK (audio/tests/python/mxy/audio/cli/TestCorpusCommands.py))
 
 - Summary: Category command handler for corpus|co audio CLI workflows.
 - Class CorpusCommands - Dispatch corpus|co subcommands to in-process audio/bin scripts.
@@ -228,7 +243,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - executeLine(self, raw_line: str) -> Tuple[bool, int] - Execute one REPL line; return (keep_running, exit_code).
   - run(self, lines: Optional[Iterable[str]] = None) -> int - Run interactive or scripted REPL loop, returning 0 on exit/EOF.
 
-### audio/lib/python/mxy/audio/core/AudioRecordingCleaner.py (588 lines, 22,207 bytes | Test: OK (audio/tests/python/mxy/audio/core/TestAudioRecordingCleaner.py))
+### audio/lib/python/mxy/audio/core/AudioRecordingCleaner.py (594 lines, 22,460 bytes | Test: OK (audio/tests/python/mxy/audio/core/TestAudioRecordingCleaner.py))
 
 - Summary: Two-tier invariant-gated cleaner and symlink syncer for audiox items.
 - Class AudioRecordingCleaner - Purges regenerable intermediates across audio and transcript folders.
@@ -303,6 +318,21 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - hydratePattern(pattern: str, version: int, project_name: str = '') -> str - Substitute {VER} and {PROJECT} placeholders inside pattern.
   - toSafeUploadName(rel_path: str) -> str - Convert a relative path into a Gemini-safe upload filename.
   - resolveContextAttachments(cls, cfg: Mapping[str, Any], data_dir: Path, ax_dir: Path, proj: str, ver_int: int, active_ver: int, primer_only: bool = False) -> Dict[str, Any] - Resolve primer and versioned or living context files for project.
+
+### audio/lib/python/mxy/audio/core/ItemProvenanceStore.py (292 lines, 11,599 bytes | Test: OK (audio/tests/python/mxy/audio/core/TestItemProvenanceStore.py))
+
+- Summary: Provenance state store and non-destructive caption upgrade manager.
+- WMC Imports: mxy.core (workspace)
+- Class ItemProvenanceStore - Tracks caption_auto vs audio_diarized provenance in item_meta.json.
+  - parseFolderMetadata(cls, folder_name: str) -> Dict[str, str] - Extract publish_date, video_id, and title_slug from folder name.
+  - loadMeta(cls, item_dir: Path) -> Dict[str, Any] - Load item_meta.json dictionary or return empty dict when absent.
+  - saveMeta(cls, item_dir: Path, updates: Mapping[str, Any], dry_run: bool = False) -> Dict[str, Any] - Merge updates into item_meta.json atomically and return dict.
+  - inferTranscriptProvenance(cls, markdown_text: str) -> str - Classify raw transcript text as caption_auto, audio_diarized, or none.
+  - resolveProvenance(cls, item_dir: Path) -> str - Resolve canonical transcript provenance from meta or disk files.
+  - stampProvenance(cls, item_dir: Path, provenance: Optional[str] = None, extra: Optional[Mapping[str, Any]] = None, dry_run: bool = False, clock_fn: Optional[Callable[[], str]] = None) -> Dict[str, Any] - Validate or infer provenance and record it inside item_meta.json.
+  - needsDiarizeUpgrade(cls, item_dir: Path, force: bool = False) -> bool - Return True when item lacks an audio_diarized transcript or forced.
+  - prepareUpgradeSlot(cls, item_dir: Path, dry_run: bool = False, force: bool = False, clock_fn: Optional[Callable[[], str]] = None) -> Dict[str, Any] - Back up caption_auto transcript.md and open slot for diarized waves.
+  - promoteToAudioDiarized(cls, item_dir: Path, speaker_roster: Sequence[str] = (), dry_run: bool = False, clock_fn: Optional[Callable[[], str]] = None) -> Dict[str, Any] - Promote item_meta.json provenance to audio_diarized after stitch.
 
 ### audio/lib/python/mxy/audio/core/LegacyArtifactRetirer.py (186 lines, 7,114 bytes | Test: OK (audio/tests/python/mxy/audio/core/TestLegacyArtifactRetirer.py))
 
@@ -521,7 +551,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - renderDeferredTable(cls, deferred_items: Sequence[Mapping[str, Any]], project_name: str = DEFAULT_PROJECT, collections: Sequence[str] = DEFAULT_COLLECTIONS, max_width: int = MAX_WIDTH) -> str - Render <=80-col TextTable listing deferred Sanitize items.
   - formatRepairSummary(cls, repair_res: Mapping[str, Any], show_noop: bool = False) -> str - Format concise single-line preflight timestamp repair receipt.
 
-### audio/lib/python/mxy/audio/corpus/ReadinessAuditor.py (386 lines, 14,811 bytes | Test: OK (audio/tests/python/mxy/audio/corpus/TestReadinessAuditor.py))
+### audio/lib/python/mxy/audio/corpus/ReadinessAuditor.py (432 lines, 16,428 bytes | Test: OK (audio/tests/python/mxy/audio/corpus/TestReadinessAuditor.py))
 
 - Summary: Collection-scoped 5-file readiness and chunk status auditor for audiox.
 - WMC Imports: mxy.audio (core)
@@ -657,6 +687,36 @@ so AI collaborators can pinpoint exact class files before requesting source.
 - Class SummaryRollupBundler(AnalysisRollupBundler) - Bundles Layer-B1 summary.md briefs with analysis.md Sec-1 fallbacks.
   - discoverCandidates(cls, audiox_root: Path, collections: Optional[Sequence[str]] = None, explicit_items: Optional[Sequence[str | Path]] = None, start_ymd: Optional[str] = None, end_ymd: Optional[str] = None, limit: Optional[int] = None, reverse: bool = False, include_summary: bool = True, include_context: bool = False, require_context: bool = False, include_analysis: bool = False) -> Dict[str, Any] - Discover item briefs reading Layer-B1 summary.md first.
   - bundleToFile(cls, audiox_root: Path, output_path: Optional[Path] = None, collections: Optional[Sequence[str]] = None, explicit_items: Optional[Sequence[str | Path]] = None, start_ymd: Optional[str] = None, end_ymd: Optional[str] = None, limit: Optional[int] = None, reverse: bool = False, include_summary: bool = True, include_context: bool = False, require_context: bool = False, include_analysis: bool = False) -> Dict[str, Any] - Write sentinel-guarded brief rollup reading summary.md first.
+
+### audio/lib/python/mxy/audio/corpus/YtDiarizePipeline.py (575 lines, 23,658 bytes | Test: OK (audio/tests/python/mxy/audio/corpus/TestYtDiarizePipeline.py))
+
+- Summary: Speaker-attributed YouTube audio diarization wave pipeline orchestrator.
+- WMC Imports: mxy.audio (chunk, core), mxy.core (workspace)
+- Class YtDiarizePipeline - Upgrades YouTube items from caption_auto to speaker-diarized waves.
+  - __init__(self, paths: Optional[core.AudioxWorkspacePaths] = None, slicer: Optional[chunk.YtAudioChunkSlicer] = None, wave_builder: Optional[chunk.ChunkWaveManifestBuilder] = None, http_post_fn: Optional[HttpPostFn] = None) -> None - Bind workspace paths, PTS audio slicer, wave builder, and bridge.
+  - normalizeDateBound(cls, raw_date: Optional[str]) -> str - Normalize YYYY-MM-DD or YYYYMMDD date bound into 8-digit YYYYMMDD.
+  - resolveItemVideoId(cls, item_dir: Path) -> str - Resolve 11-char YouTube video ID from folder, item_meta, or text.
+  - matchesItemQuery(cls, item_dir: Path, item_query: Optional[str]) -> bool - Return True when item_dir matches an item slug, folder, or video ID.
+  - discoverItems(self, project_name: str = 'hcip', collections: Optional[Sequence[str]] = None, since: Optional[str] = None, until: Optional[str] = None, item_query: Optional[str] = None) -> List[Dict[str, Any]] - Discover candidate YouTube item folders matching date/slug filters.
+  - stampCollectionProvenance(self, project_name: str = 'hcip', collections: Optional[Sequence[str]] = None, since: Optional[str] = None, until: Optional[str] = None, item_query: Optional[str] = None, dry_run: bool = False) -> Dict[str, Any] - Backfill item_meta.json transcript_provenance across matched items.
+  - prepareItemWaves(self, project_name: str, collection: str, item_rec: Mapping[str, Any], start_wave_idx: int = 0, chunk_mins: Optional[float] = None, model: Optional[str] = None, gear: Optional[str] = None, force: bool = False, dry_run: bool = False, outputs: Optional[List[str]] = None) -> Dict[str, Any] - Prepare context.md, slice PTS audio chunks, and emit item waves.
+  - runPipeline(self, project_name: str = 'hcip', collections: Optional[Sequence[str]] = None, since: Optional[str] = None, until: Optional[str] = None, item_query: Optional[str] = None, limit: Optional[int] = None, chunk_mins: Optional[float] = None, model: Optional[str] = None, gear: Optional[str] = None, stage_next: bool = False, bridge_url: str = BridgeWaveClient.DEFAULT_BRIDGE_URL, force: bool = False, dry_run: bool = False) -> Dict[str, Any] - Execute selective YouTube diarization wave export and optional stage.
+  - renderSummaryReport(cls, summary: Mapping[str, Any]) -> str - Render concise <=80-column plain-text pipeline execution report.
+
+### audio/lib/python/mxy/audio/corpus/YtSpeakerHintExtractor.py (624 lines, 20,771 bytes | Test: OK (audio/tests/python/mxy/audio/corpus/TestYtSpeakerHintExtractor.py))
+
+- Summary: YouTube and Moonshots title/description speaker hint extractor.
+- WMC Imports: mxy.audio (core), mxy.core (workspace)
+- Class YtSpeakerHintExtractor - Extracts host, panelist, and guest speaker hints into context.md.
+  - collectionPresetSpeakers(cls, collection: str) -> List[str] - Return canonical preset host and panelist roster for collection.
+  - isPlausiblePersonName(cls, candidate: str) -> bool - Return True when candidate is a 2-to-3-word human proper name.
+  - parseLegacyFrontmatter(cls, markdown_text: str) -> Dict[str, str] - Extract YAML frontmatter keys and pre-transcript description text.
+  - extractTitleGuests(cls, title: str) -> List[str] - Extract named guest candidates from a YouTube episode title.
+  - extractDescriptionGuests(cls, description: str) -> List[str] - Extract named guest and panelist candidates from video description.
+  - extractChapters(cls, info_meta: Optional[Mapping[str, Any]] = None, description: str = '') -> List[str] - Extract bounded chapter timestamp and title cues for context.md.
+  - buildSpeakerHints(cls, collection: str = 'moonshots', title: str = '', description: str = '', folder_name: str = '') -> Dict[str, List[str]] - Combine collection preset panelists with episode title/desc guests.
+  - renderContextMarkdown(cls, collection: str, video_meta: Mapping[str, Any], hints: Mapping[str, Sequence[str]], chapters: Sequence[str] = (), existing_context: str = '') -> str - Render canonical context.md with speaker hints and chapter outline.
+  - syncItemContext(cls, item_dir: Path, collection: str = 'moonshots', info_meta: Optional[Mapping[str, Any]] = None, dry_run: bool = False, force: bool = False) -> Dict[str, Any] - Extract hints from metadata or caption files and write context.md.
 
 ### audio/lib/python/mxy/audio/live/LiveAsrNormalizer.py (225 lines, 8,366 bytes | Test: OK (audio/tests/python/mxy/audio/live/TestLiveAsrNormalizer.py))
 

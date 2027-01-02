@@ -23,6 +23,9 @@ Auto-generated Zero-CWD CLI and Make target index for audio.
 - **make -C audio meetings-transcribe-waves** - Auto-chunk pending HCIP meetings and export scoped transcribe_chunk waves
 - **make -C audio meetings-synthesize-waves** - Export scoped 5-file synthesis waves and compile HCIP meetings HTML
 - **make -C audio meetings-html** - Assemble conversation.md and compile conversation.html across HCIP meetings only
+- **make -C audio moonshots-provenance** - Backfill item_meta.json caption_auto vs audio_diarized across HCIP Moonshots
+- **make -C audio moonshots-diarize-dry** - Dry-run preview of speaker-attributed HCIP Moonshots diarization wave export
+- **make -C audio moonshots-diarize** - Download audio, extract hints, PTS-slice chunks, and export HCIP Moonshots waves
 - **make -C audio serve** - Launch localhost:$(PORT) FFmpeg, context & symlink HTTP companion bridge
 - **make -C audio live-serve** - Launch localhost:$(LIVE_PORT) Metaudio Live Borg portal, Opus ingest & spoken co-pilot
 - **make -C audio live-status** - Print active Metaudio Live session status and workspace-relative live directory
@@ -133,6 +136,29 @@ Auto-generated Zero-CWD CLI and Make target index for audio.
   - --retire-shims - Remove retired top-level mxy.audio shims, shim tests, and *.bak.
   - -n, --dry-run - Preview removable files, repairs, and symlink updates without writes
   - -q, --quiet - Print only aggregate summary lines
+
+### audio/bin/diarize_youtube.py
+
+- **Summary:** Zero-CWD CLI for YouTube and Moonshots speaker-attributed diarization.
+- **Invoke:** python3 audio/bin/diarize_youtube.py
+- **Options:**
+  - --projects-root PATH
+  - -p, --project SLUG
+  - -c, --collection, --collections SLUG - Target collection slug(s) (default: moonshots).
+  - --since YYYY-MM-DD - Inclusive publish_date lower bound (YYYY-MM-DD or YYYYMMDD).
+  - --until YYYY-MM-DD - Inclusive publish_date upper bound (YYYY-MM-DD or YYYYMMDD).
+  - --item SLUG - Filter to one episode folder slug, 11-char video ID, or URL.
+  - -n, --limit N - Upgrade at most N eligible items in this invocation.
+  - --chunk-mins MINS - Optional chunk window length in minutes (default: profile auto).
+  - --gear - Optional transcription wave gear override (LOW, MED, HIGH).
+  - --model MODEL - Optional picker model label or effort-only.
+  - --stage-next - Stage wave 1 onto Hodo /composer-queue after export.
+  - --bridge-url URL
+  - --status - Print collection readiness and transcript provenance audit.
+  - --stamp-provenance - Backfill item_meta.json caption_auto vs audio_diarized records.
+  - -n-dry, --dry-run - Preview planned upgrades and waves without mutating disk.
+  - --force - Re-slice and re-export waves even for audio_diarized items.
+  - --json
 
 ### audio/bin/export_corpus_queue.py
 

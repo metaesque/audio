@@ -1,50 +1,60 @@
 # audiox Architecture: Subpackages, Five-File Synthesis, and Metaudio Live
 
-audiox automates Recorder media import, acoustic-profile FFmpeg voice leveling
-and slicing, sidecar context.md speaker framing, timeless speaker-blind Layer-A
-forensic analysis, version-reconciled Layer-B brief and dossier extraction,
-cross-collection sentinel rollups, collapsible conversation.html compilation,
-and real-time Metaudio Live Opus ingest and Warm-KV spoken co-pilot Q&A under
+audiox automates Recorder media import, YouTube and Moonshots speaker-attributed
+diarization waves, acoustic-profile FFmpeg voice leveling and slicing, sidecar
+context.md speaker framing, timeless speaker-blind Layer-A forensic analysis,
+version-reconciled Layer-B brief and dossier extraction, cross-collection
+sentinel rollups, collapsible conversation.html compilation, and real-time
+Metaudio Live Opus ingest and Warm-KV spoken co-pilot Q&A under
 {project}/data/audio/.
 
 ## Subpackage Decomposition and Module Boundaries
 
-* **mxy.audio.core (9 Classes):** Houses AudioxProjectConfig,
+* **mxy.audio.core (10 Classes):** Houses AudioxProjectConfig,
   ContextAttachmentResolver, AudioxWorkspacePaths, SymlinkMaintainer,
   AudioRecordingCleaner, LegacyArtifactRetirer, AudioxLayoutMigrator,
-  RecorderMediaProber, and RecorderImportStager for declarative defaults,
-  attachment candidate probing, lexical symlink containment, two-tier chunk
-  cleanup, active-JS-guarded MV3 and top-level shim retirement, legacy layout
-  migration, and SHA-256 deduplicated Recorder staging.
-* **mxy.audio.chunk (9 Classes):** Houses AudioChunkPlanner,
+  RecorderMediaProber, RecorderImportStager, and ItemProvenanceStore for
+  declarative defaults, attachment candidate probing, lexical symlink
+  containment, two-tier chunk cleanup, active-JS-guarded MV3 and top-level shim
+  retirement, legacy layout migration, SHA-256 deduplicated Recorder staging,
+  and non-destructive item_meta.json caption_auto versus audio_diarized
+  transcript provenance tracking.
+* **mxy.audio.chunk (10 Classes):** Houses AudioChunkPlanner,
   FfmpegChunkEngine (with threading.Event waitForJob synchronization),
-  AudioxBridgeHandler, ChunkPromptRenderer, ChunkTimestampNormalizer,
-  ChunkWavePacker, ChunkWaveManifestBuilder, ChunkTranscriptRepairer, and
-  ChunkTranscriptPostHook for default_interview, restaurant_suppress, and
-  pocket_enhance FFmpeg filter chains, multi-zone timelines, localhost HTTP
-  bridge endpoints, 32-tok/sec raw-file wave packing, offline proportional
-  timestamp drift repair, and mid-chunk truncation recovery.
-* **mxy.audio.render (5 Classes):** Houses ConversationSectionLayout,
+  YtAudioChunkSlicer, AudioxBridgeHandler, ChunkPromptRenderer,
+  ChunkTimestampNormalizer, ChunkWavePacker, ChunkWaveManifestBuilder,
+  ChunkTranscriptRepairer, and ChunkTranscriptPostHook for default_interview,
+  restaurant_suppress, and pocket_enhance FFmpeg filter chains, auto-cleaned
+  yt_dlp scratch downloads with exact ffprobe PTS start_time and duration
+  offsets, multi-zone timelines, localhost HTTP bridge endpoints, 32-tok/sec
+  raw-file wave packing, offline proportional timestamp drift repair, and
+  mid-chunk truncation recovery.
+* **mxy.audio.render (6 Classes):** Houses ConversationSectionLayout,
   ConversationMarkdownParser, ConversationHtmlTheme, ConversationDomBuilder,
-  and ConversationHtmlRenderer for sanitizer-safe HTML5 shell expansion, single
-  backtick stripping, timestamp jump-links, and five-pillar collapsible cards.
-* **mxy.audio.corpus (21 Classes):** Houses ConversationAssembler,
+  ConversationHtmlRenderer, and SpeakerSanitizerHtml for sanitizer-safe HTML5
+  shell expansion, single backtick stripping, timestamp jump-links, speaker
+  playback UI rendering, and five-pillar collapsible cards.
+* **mxy.audio.corpus (24 Classes):** Houses ConversationAssembler,
   MeetingMetaBundler, RollupMarkdownRenderer, AnalysisRollupBundler,
   SummaryRollupBundler, CorpusJsonlSanitizer, CorpusLayerPostHook,
   ReadinessAuditor, ReadinessTableFormatter, SpeakerAuditor,
   SpeakerContextInferrer, SpeakerInteractivePrompt, SpeakerPatcher,
-  SpeakerTriage, BridgeWaveClient, ChainLockRecoverer, MeetingStageScanner,
-  MeetingWavePacker, PipelinePreflight, PipelineFinalizer (with injectable
-  run_cmd index compilation seam), and MeetingPipelineChainer for
-  reader-priority conversation.md stitching, 9-Kind RECORDS_JSONL and QA_INDEX
-  sanitization, epoch rotation, 2-person context inference, 1-file speaker
+  SpeakerSanitizerServer, SpeakerTriage, BridgeWaveClient, ChainLockRecoverer,
+  MeetingStageScanner, MeetingWavePacker, PipelinePreflight, PipelineFinalizer
+  (with injectable run_cmd index compilation seam), MeetingPipelineChainer,
+  YtSpeakerHintExtractor, and YtDiarizePipeline for reader-priority
+  conversation.md stitching, 9-Kind RECORDS_JSONL and QA_INDEX sanitization,
+  epoch rotation, 2-person context inference, Moonshots panelist and episode
+  guest extraction, selective YouTube diarization wave export, 1-file speaker
   triage, preflight timestamp repair, clean-subset partitioning, and multi-wave
   chaining.
-* **mxy.audio.live (5 Classes):** Houses LiveTranscriptAppender,
-  LiveAsrNormalizer, MetaudioLiveServer, WarmKvVoiceCopilot, and
-  MetaudioWebPortal for monotonic diarized live turns, RFC 7230 chunked Opus
-  and Omi BLE ingest, SHA-256 prefix-pinned Q&A, and BorgWebServer RBAC on
-  assigned project port 7706.
+* **mxy.audio.live (5 Classes) and mxy.audio.cli (7 Classes):** Houses
+  LiveTranscriptAppender, LiveAsrNormalizer, MetaudioLiveServer,
+  WarmKvVoiceCopilot, and MetaudioWebPortal for monotonic diarized live turns,
+  RFC 7230 chunked Opus and Omi BLE ingest, SHA-256 prefix-pinned Q&A, and
+  BorgWebServer RBAC on assigned project port 7706, paired with Router,
+  ScriptInvoker, ShellRepl, CorpusCommands, MediaCommands, MeetingsCommands,
+  and ServerCommands for Zero-CWD maudio CLI dispatch.
 
 ## Core Design Principles
 
@@ -75,13 +85,27 @@ and real-time Metaudio Live Opus ingest and Warm-KV spoken co-pilot Q&A under
    continuation batches on mid-chunk truncation, and stitches transcript.md
    atomically once 100% of parts pass verification. Production subprocesses and
    async workers expose injectable seams (FfmpegChunkEngine waitForJob,
-   PipelineFinalizer run_cmd) so Seatbelt unit suites execute deterministically
-   with zero sleep polling loops.
+   YtAudioChunkSlicer run_cmd and local_source_resolver, PipelineFinalizer
+   run_cmd) so Seatbelt unit suites execute deterministically with zero sleep
+   polling loops or live network traffic.
 5. **Hardware-Aligned Live Opus Ingest and Warm-KV Spoken Co-Pilot:**
    Exposes 1-tap HTTP wrist triggers for Pixel Watch while streaming sustained
    Opus frames from a Pixel 10 PWA or Nordic BLE Omi Pendant into
    MetaudioLiveServer and LiveTranscriptAppender, and pins project primers and
    living specs into WarmKvVoiceCopilot mounted on BorgWebServer port 7706.
+6. **Provenance-Tracked YouTube Diarization and Scratch Audio Isolation:**
+   ItemProvenanceStore distinguishes speaker-blind auto-captions (caption_auto)
+   from speaker-attributed transcripts (audio_diarized) inside item_meta.json.
+   Upgrading an episode backs up the auto-caption stream to
+   transcript.caption_auto.md without touching existing folders or syntheses,
+   populates context.md with Moonshots regular panelists (Peter Diamandis,
+   Salim Ismail, Dave Blundin, Astro Teller) and named episode guests via
+   YtSpeakerHintExtractor, downloads audio-only streams via yt_dlp into an
+   auto-cleaned TemporaryDirectory scratch folder, slices chunks calibrated to
+   exact ffprobe PTS start_time offsets via YtAudioChunkSlicer, exports or
+   stages transcribe_chunk waves via YtDiarizePipeline, and promotes
+   item_meta.json to audio_diarized automatically when ChunkTranscriptPostHook
+   stitches all parts.
 
 ## Tracked vs. Ignored Filesystem Boundary
 
@@ -89,14 +113,15 @@ and real-time Metaudio Live Opus ingest and Warm-KV spoken co-pilot Q&A under
   control tracks project.json (with module_imports, option_1b, and
   single_sut_tests enabled), Makefile, .gitignore, data/.gitignore,
   data/audiox_defaults.json, data/chunk_prompt_templates.md, bin/,
-  lib/python/mxy/audio/ (five subpackages plus lazy subpackage re-exports in
-  __init__.py with zero retired top-level shims), lib/javascript/mxy/audio/,
-  web/, tests/, and docs/.
+  lib/python/mxy/audio/ (six subpackages including cli plus lazy subpackage
+  re-exports in __init__.py with zero retired top-level shims),
+  lib/javascript/mxy/audio/, web/, tests/, and docs/.
 * **Ignored Secrets, Bundles, Caches, and Scratch Intermediates:**
   audio/.gitignore and audio/data/.gitignore exclude .env*, *.pem, *.key,
   *secret*.json, *credentials*.json, .DS_Store, *.bak, *.tmp, *.done,
   *.quarantined, *.partial*, __pycache__/, node_modules/, audio_bundle*.txt,
-  data/prompts_catalog.json, original.m4a, recorder_rough.txt,
+  data/prompts_catalog.json, _yt_scratch/, transcript.caption_auto.md,
+  yt_info.json, *.info.json, original.m4a, recorder_rough.txt,
   import_receipt.json, part*_of_*.m4a, part*_of_*.md, progress.json,
   segments.csv, _raw_seg_*.m4a, normalized_master.m4a, sprint_waves/,
   corpus_*_queue*.json, meeting_pipeline_queue*.json, pipeline_queue*.json,
@@ -117,16 +142,30 @@ and real-time Metaudio Live Opus ingest and Warm-KV spoken co-pilot Q&A under
 * **Flat 22-File Top-Level Python Package (Superseded in CLEAN-AUDIOX):**
   Keeping all Python classes flat under mxy.audio exceeded the 12-class flat
   ceiling and coupled FFmpeg, HTML rendering, rollup bundling, and live Borg
-  servers; partitioning into five cohesive subpackages restored deep-module
+  servers; partitioning into cohesive subpackages restored deep-module
   boundaries while preserving backward compatibility.
 * **Monolithic HTML Renderer and Near-Cap Pipeline Modules (Superseded in
-  CLEAN-AUDIOX and SWEEP-AUDIOX):** Single-file monoliths approached the
-  750-line ceiling; extracting ConversationMarkdownParser,
+  CLEAN-AUDIOX, SWEEP-AUDIOX, and YT-DIARIZE):** Single-file monoliths
+  approached the 750-line ceiling; extracting ConversationMarkdownParser,
   ConversationHtmlTheme, ConversationDomBuilder, RollupMarkdownRenderer,
   CorpusJsonlSanitizer, LiveAsrNormalizer, LegacyArtifactRetirer,
   ContextAttachmentResolver, ChunkTranscriptRepairer, ChunkWavePacker,
-  SpeakerContextInferrer, SpeakerInteractivePrompt, MeetingStageScanner, and
-  PipelineFinalizer kept every class well below the 750-line cap.
+  SpeakerContextInferrer, SpeakerInteractivePrompt, MeetingStageScanner,
+  PipelineFinalizer, ItemProvenanceStore, YtAudioChunkSlicer,
+  YtSpeakerHintExtractor, and YtDiarizePipeline kept every class well below
+  the 750-line cap without bloating FfmpegChunkEngine or export_corpus_queue.
+* **Persisting Full YouTube Master Audio Inside Episode Folders (Rejected in
+  YT-DIARIZE):** Storing permanent original.m4a downloads across 50+ multi-hour
+  podcast episodes would bloat disk usage and duplicate hosted streams;
+  YtAudioChunkSlicer downloads audio-only streams into an auto-cleaned
+  TemporaryDirectory scratch folder and retains only regenerable PTS-calibrated
+  partXX_of_NN chunks until transcription waves stitch transcript.md.
+* **Text-Only Speaker Guessing on Raw Auto-Captions (Rejected in YT-DIARIZE):**
+  Inferring multi-host turns from punctuation-poor VTT or SRT auto-captions
+  misattributes rapid panel banter; combining acoustic audio chunks with
+  episode-specific context.md speaker hints and PTS-aligned chunk waves yields
+  verified [MM:SS] Speaker Name: attribution while backing up legacy captions
+  to transcript.caption_auto.md.
 * **Unconditional Vendored Common JS Deletion in retireLegacyExtension
   (Superseded in SWEEP-AUDIOX):** Deleting lib/javascript/mxy/core while
   active audio/lib/javascript/mxy/audio/*.js modules and Node tests remain

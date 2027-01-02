@@ -28,7 +28,8 @@ include ../.Makefile.inherit
 	meetings-audit-speakers meetings-sanitize-speakers meetings-fix \
 	meetings-export-triage meetings-apply-triage meetings-repair-timestamps \
 	meetings-repair-timestamps-dry meetings-transcribe-waves \
-	meetings-synthesize-waves meetings-html rollup-analysis rollup-summaries \
+	meetings-synthesize-waves meetings-html moonshots-provenance \
+	moonshots-diarize-dry moonshots-diarize rollup-analysis rollup-summaries \
 	clean-chunks clean-chunks-dry clean-top-shims-dry clean-top-shims \
 	migrate-dry migrate
 
@@ -88,6 +89,15 @@ meetings-synthesize-waves: ## Export scoped 5-file synthesis waves and compile H
 
 meetings-html: ## Assemble conversation.md and compile conversation.html across HCIP meetings only
 	@$(PYTHON) "$(PROJECT_DIR)/bin/export_corpus_queue.py" --project hcip --collections meetings --html
+
+moonshots-provenance: ## Backfill item_meta.json caption_auto vs audio_diarized across HCIP Moonshots
+	@$(PYTHON) "$(PROJECT_DIR)/bin/diarize_youtube.py" --project hcip --collection moonshots --stamp-provenance
+
+moonshots-diarize-dry: ## Dry-run preview of speaker-attributed HCIP Moonshots diarization wave export
+	@$(PYTHON) "$(PROJECT_DIR)/bin/diarize_youtube.py" --project hcip --collection moonshots --dry-run
+
+moonshots-diarize: ## Download audio, extract hints, PTS-slice chunks, and export HCIP Moonshots waves
+	@$(PYTHON) "$(PROJECT_DIR)/bin/diarize_youtube.py" --project hcip --collection moonshots
 
 serve: ## Launch localhost:$(PORT) FFmpeg, context & symlink HTTP companion bridge
 	@$(PYTHON) "$(PROJECT_DIR)/bin/prep_interview_audio.py" --serve --port $(PORT)

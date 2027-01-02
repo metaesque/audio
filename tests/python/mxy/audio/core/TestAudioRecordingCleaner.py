@@ -47,6 +47,8 @@ class TestAudioRecordingCleaner(unittest.TestCase):
             "details.md",
             "context.md",
             "context.proposed.md",
+            "transcript.caption_auto.md",
+            "item_meta.json",
             "conversation.md",
             "conversation.html",
             "rollup_context_meetings_20261101_to_20261115.md",
@@ -63,6 +65,9 @@ class TestAudioRecordingCleaner(unittest.TestCase):
             "analysis_pack_03.md",
             "synthesis_resume_bundle_v12.md",
             "progress.json",
+            "yt_info.json",
+            "FO8VXvS8aw4.info.json",
+            "_yt_scratch_tmp",
         ):
             self.assertTrue(cleaner.isRemovableIntermediate(scratch), scratch)
         self.assertTrue(cleaner.isPartialFilename("transcript.partial.md"))

@@ -265,6 +265,44 @@ class TestReadinessAuditor(unittest.TestCase):
             r_ctx = aud_cls.inspectItem(d_ctx, projects_root=root)
             self.assertEqual(r_ctx["stage"], aud_cls.STAGE_CONTEXT_OR_EMPTY)
 
+    def test_inspectItem_provenance(self) -> None:
+        """Report caption_auto vs audio_diarized provenance and upgrade need."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            ms = root / "hcip" / "data" / "audio" / "moonshots"
+            d_cap = ms / "20261005-FO8VXvS8aw4-astro_caption"
+            d_dia = ms / "20261023-LeSIe50WfLI-spacex_diarized"
+            d_cap.mkdir(parents=True)
+            d_dia.mkdir(parents=True)
+
+            (d_cap / "transcript.md").write_text(
+                '---\nvideo_id: "FO8VXvS8aw4"\n---\n'
+                "[" + "00:00:05] >> Speaker-blind auto caption.\n",
+                encoding="utf-8",
+            )
+            (d_dia / "transcript.md").write_text(
+                "# Verbatim Master Transcript\n\n"
+                "[" + "00:05] Peter Diamandis: Welcome back.\n"
+                "[" + "00:19] Salim Ismail: Good to be here.\n",
+                encoding="utf-8",
+            )
+            r_cap = corpus.ReadinessAuditor.inspectItem(d_cap, projects_root=root)
+            r_dia = corpus.ReadinessAuditor.inspectItem(d_dia, projects_root=root)
+            self.assertEqual(r_cap["transcript_provenance"], "caption_auto")
+            self.assertTrue(r_cap["needs_diarize_upgrade"])
+            self.assertEqual(r_dia["transcript_provenance"], "audio_diarized")
+            self.assertFalse(r_dia["needs_diarize_upgrade"])
+
+            paths = core.AudioxWorkspacePaths(
+                projects_root=root, domain_project="hcip"
+            )
+            rep = corpus.ReadinessAuditor(paths=paths).auditCollections(
+                "hcip", collections=["moonshots"]
+            )
+            self.assertEqual(rep["caption_auto_count"], 1)
+            self.assertEqual(rep["audio_diarized_count"], 1)
+            self.assertEqual(rep["needs_diarize_upgrade_count"], 1)
+
     def test_auditCollections_meetings(self) -> None:
         """Scope audit strictly to meetings without counting moonshots or misc."""
         with tempfile.TemporaryDirectory() as tmp:

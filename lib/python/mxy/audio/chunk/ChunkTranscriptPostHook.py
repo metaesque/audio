@@ -49,7 +49,11 @@ class ChunkTranscriptPostHook:
         r"\[(?:NO\s+FURTHER\s+SPEECH|END\s+OF\s+(?:CHUNK|AUDIO|CLIP)|"
         r"SILENCE(?:\s+TO\s+END)?)\]", re.IGNORECASE
     )
-    _CTX_PARTICIPANTS_RE = re.compile(r"^(?:candidate\s+)?participants?\s*:\s*(.+)$", re.IGNORECASE)
+    _CTX_PARTICIPANTS_RE = re.compile(
+        r"^(?:(?:candidate|verified|primary|secondary|episode)\s+)?"
+        r"(?:participants?|speakers?|guests?)\s*:\s*(.+)$",
+        re.IGNORECASE,
+    )
     _OUTER_FENCE_RE = re.compile(
         r"^\s*(\x60{3,5}|~{3,5})[^\n]*\n(.*?)\n\1\s*$", re.DOTALL
     )
@@ -58,6 +62,33 @@ class ChunkTranscriptPostHook:
     def parseTimestampSeconds(cls, raw_ts: str) -> Optional[int]:
         """Parse MM:SS, MMM:SS, or HH:MM:SS into non-negative integer seconds."""
         return ChunkTimestampNormalizer.parseSeconds(raw_ts)
+
+    @classmethod
+    def _lookupPtsStartSec(
+        cls, item_dir: Path, part_idx: int, total_parts: int
+    ) -> Optional[float]:
+        """Return cached ffprobe pts_start_sec from progress.json if present."""
+        prog_p = Path(item_dir) / FfmpegChunkEngine.PROGRESS_FILENAME
+        if not prog_p.is_file():
+            return None
+        try:
+            parsed = json.loads(prog_p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if not isinstance(parsed, Mapping):
+            return None
+        for entry in parsed.get("chunks") or ():
+            if (
+                isinstance(entry, Mapping)
+                and int(entry.get("part_index") or 0) == part_idx
+                and int(entry.get("total_parts") or 0) == total_parts
+                and entry.get("pts_start_sec") is not None
+            ):
+                try:
+                    return round(float(entry["pts_start_sec"]), 3)
+                except (TypeError, ValueError):
+                    return None
+        return None
 
     @classmethod
     def _lookupSiblingSpan(
@@ -176,7 +207,11 @@ class ChunkTranscriptPostHook:
             return None
         base_stem = match.group(1)
         part_idx, total_parts = int(match.group(2)), int(match.group(3))
-        raw_start, raw_end, raw_cont = match.group(4), match.group(5), match.group(6)
+        raw_start, raw_end, raw_cont = (
+            match.group(4),
+            match.group(5),
+            match.group(6),
+        )
         cont_idx = int(raw_cont) if raw_cont is not None else 0
         start_sec = (
             int(round(AudioChunkPlanner._parseTimestampSeconds(raw_start)))
@@ -188,15 +223,22 @@ class ChunkTranscriptPostHook:
             if raw_end
             else None
         )
-        sib_start, sib_end, m4a_name, probed_dur, dur_src = cls._lookupSiblingSpan(
-            item_dir, part_idx, total_parts, run_cmd=run_cmd
+        sib_start, sib_end, m4a_name, probed_dur, dur_src = (
+            cls._lookupSiblingSpan(
+                item_dir, part_idx, total_parts, run_cmd=run_cmd
+            )
         )
-        eff_start = start_sec if start_sec is not None else (sib_start or 0)
+        pts_start = cls._lookupPtsStartSec(item_dir, part_idx, total_parts)
+        if pts_start is not None:
+            eff_start = int(round(pts_start))
+        else:
+            eff_start = start_sec if start_sec is not None else (sib_start or 0)
         eff_end = end_sec if end_sec is not None else sib_end
         eff_dur: Optional[float] = None
         if probed_dur is not None and probed_dur > 0.0:
             eff_dur = probed_dur
-            eff_end = eff_start + int(round(probed_dur))
+            anchor = pts_start if pts_start is not None else float(eff_start)
+            eff_end = int(round(anchor + probed_dur))
         elif eff_end is not None and eff_end > eff_start:
             eff_dur = float(eff_end - eff_start)
             dur_src = dur_src or "filename_span"
@@ -204,7 +246,7 @@ class ChunkTranscriptPostHook:
             m4a_name = AudioChunkPlanner.formatPartChunkFilename(
                 part_idx, total_parts, raw_start, raw_end
             )
-        return {
+        desc: Dict[str, Any] = {
             "base_md_name": f"{base_stem}.md",
             "part_index": part_idx,
             "total_parts": total_parts,
@@ -215,6 +257,9 @@ class ChunkTranscriptPostHook:
             "duration_source": dur_src or "filename_span",
             "m4a_filename": m4a_name or f"{base_stem}.m4a",
         }
+        if pts_start is not None:
+            desc["pts_start_sec"] = pts_start
+        return desc
 
     @classmethod
     def _canonicalizeSpeaker(cls, raw_speaker: str, roster: Sequence[str]) -> str:
@@ -422,10 +467,27 @@ class ChunkTranscriptPostHook:
     def stitchCompleteTranscript(
         cls, projects_root: Path, item_dir: Path, total_parts: int
     ) -> Tuple[Optional[str], int]:
-        """Atomically stitch and overlap-dedupe part01..partNN files."""
-        return ChunkTranscriptRepairer.stitchCompleteTranscript(
-            projects_root, item_dir, total_parts
+        """Atomically stitch part01..partNN files and promote provenance."""
+        from mxy.audio import core  # ItemProvenanceStore
+
+        stitched_rel, found_cnt = (
+            ChunkTranscriptRepairer.stitchCompleteTranscript(
+                projects_root, item_dir, total_parts
+            )
         )
+        if stitched_rel:
+            resolved_dir = Path(item_dir).expanduser().resolve()
+            store = core.ItemProvenanceStore
+            has_meta = (resolved_dir / store.ITEM_META_FILENAME).is_file()
+            has_bak = (resolved_dir / store.CAPTION_BACKUP_FILENAME).is_file()
+            if has_meta or has_bak:
+                roster = cls.collectSpeakerRoster(
+                    resolved_dir, total_parts + 1
+                )
+                store.promoteToAudioDiarized(
+                    resolved_dir, speaker_roster=roster
+                )
+        return stitched_rel, found_cnt
 
     @classmethod
     def _assembleConversationIfEligible(

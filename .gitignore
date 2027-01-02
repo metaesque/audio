@@ -41,6 +41,10 @@ node_modules/
 data/prompts_catalog.json
 
 # Recorder Sidecars, FFmpeg Chunk Intermediates, Live Buffers, & Corpus Waves
+**/_yt_scratch/
+**/transcript.caption_auto.md
+**/yt_info.json
+**/*.info.json
 **/original.m4a
 **/recorder_rough.txt
 **/import_receipt.json

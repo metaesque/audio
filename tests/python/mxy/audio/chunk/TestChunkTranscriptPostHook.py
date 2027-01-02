@@ -409,6 +409,101 @@ class TestChunkTranscriptPostHook(unittest.TestCase):
             self.assertTrue(u_eff["batches"][0]["prompt"].startswith("[MED] "))
             self.assertFalse("model" in u_eff["batches"][0])
 
+    def test_runHook_provenance(self) -> None:
+        """Apply pts_start_sec offsets and promote item_meta to audio_diarized."""
+        hook = chunk.ChunkTranscriptPostHook
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            for proj in ("audio", "hcip"):
+                for sub in ("bin", "data", "docs", "lib", "tests"):
+                    (root / proj / sub).mkdir(parents=True, exist_ok=True)
+            item = (
+                root
+                / "hcip"
+                / "data"
+                / "audio"
+                / "moonshots"
+                / "20261005-FO8VXvS8aw4-astro"
+            )
+            item.mkdir(parents=True, exist_ok=True)
+            (item / "context.md").write_text(
+                "# Episode Context\n"
+                "- **Candidate Speakers:** Peter Diamandis, Astro Teller\n",
+                encoding="utf-8",
+            )
+            (item / "item_meta.json").write_text(
+                json.dumps(
+                    {
+                        "video_id": "FO8VXvS8aw4",
+                        "transcript_provenance": "caption_auto",
+                        "diarize_status": "pending_waves",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            p1_stem = "part01_of_02_00h00m00s_to_00h30m00s"
+            p2_stem = "part02_of_02_00h30m00s_to_00h40m00s"
+            (item / "progress.json").write_text(
+                json.dumps(
+                    {
+                        "phase": "completed",
+                        "chunks": [
+                            {
+                                "part_index": 1,
+                                "total_parts": 2,
+                                "filename": f"{p1_stem}.m4a",
+                                "start_sec": 0.0,
+                                "end_sec": 1800.0,
+                                "pts_start_sec": 0.0,
+                                "duration_sec": 1794.0,
+                                "duration_source": "ffprobe",
+                            },
+                            {
+                                "part_index": 2,
+                                "total_parts": 2,
+                                "filename": f"{p2_stem}.m4a",
+                                "start_sec": 1800.0,
+                                "end_sec": 2400.0,
+                                "pts_start_sec": 1794.0,
+                                "duration_sec": 600.0,
+                                "duration_source": "ffprobe",
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            p1_rel = f"hcip/data/audio/moonshots/{item.name}/{p1_stem}.md"
+            p2_rel = f"hcip/data/audio/moonshots/{item.name}/{p2_stem}.md"
+            (root / p1_rel).write_text(
+                "[" + "00:05] Peter Diamandis: Welcome to Moonshots.\n"
+                "[" + "29:50] Astro Teller: Handing off into part two.\n",
+                encoding="utf-8",
+            )
+            (root / p2_rel).write_text(
+                "[" + "00:10] Astro Teller: Shifted by exact PTS start.\n"
+                "[" + "10:00] Peter Diamandis: Episode wrap.\n",
+                encoding="utf-8",
+            )
+            r1 = hook.runHook(
+                root, {"verified_files": [p1_rel], "batch_id": "p01-of-02"}
+            )
+            self.assertTrue(r1["ok"])
+            r2 = hook.runHook(
+                root, {"verified_files": [p2_rel], "batch_id": "p02-of-02"}
+            )
+            self.assertTrue(r2["ok"])
+            stitched = (item / "transcript.md").read_text(encoding="utf-8")
+            self.assertTrue(
+                ("[" + "30:04] Astro Teller: Shifted by exact PTS start.")
+                in stitched,
+                self._diag(stitched, "[" + "30:04] Astro Teller"),
+            )
+            meta = json.loads((item / "item_meta.json").read_text("utf-8"))
+            self.assertEqual(meta["transcript_provenance"], "audio_diarized")
+            self.assertEqual(meta["diarize_status"], "complete")
+            self.assertTrue("Astro Teller" in meta["diarized_speakers"])
+
 
 if __name__ == "__main__":
     unittest.main()

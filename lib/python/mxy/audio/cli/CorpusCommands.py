@@ -14,6 +14,7 @@ class CorpusCommands:
     SUMMARY = "Corpus waves, HTML rendering, assembly, and rollups."
     SUBCOMMANDS: Tuple[Tuple[str, str], ...] = (
         ("queue|qu", "Export transcript synthesis batch queue manifests"),
+        ("yt-diarize|yd", "Slice YouTube audio and export diarized chunk waves"),
         ("html|ht", "Compile conversation.md into collapsible HTML"),
         ("assemble|as", "Stitch 5-file syntheses into conversation.md"),
         ("bundle|bu", "Bundle meeting syntheses into single Markdown"),
@@ -45,6 +46,8 @@ class CorpusCommands:
         return (
             "queue",
             "qu",
+            "yt-diarize",
+            "yd",
             "html",
             "ht",
             "assemble",
@@ -61,6 +64,8 @@ class CorpusCommands:
         args = [str(tok) for tok in argv]
         if cmd in ("queue", "qu"):
             return self._invoker.invoke("export_corpus_queue.py", args)
+        if cmd in ("yt-diarize", "yd"):
+            return self._invoker.invoke("diarize_youtube.py", args)
         if cmd in ("html", "ht"):
             return self._invoker.invoke("render_conversation_html.py", args)
         if cmd in ("assemble", "as"):

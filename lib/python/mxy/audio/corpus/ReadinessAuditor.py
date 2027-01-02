@@ -188,6 +188,40 @@ class ReadinessAuditor:
         return len(unk_labels), unk_turns
 
     @classmethod
+    def _inspectSynthesisFiles(
+        cls, resolved: Path
+    ) -> Tuple[bool, bool, bool, bool, Optional[str]]:
+        """Return Layer-A, summary, legacy flag, Layer-B flag, and leaf name."""
+        has_ana = cls._isNonemptyRegular(resolved / "analysis.md")
+        sum_p = resolved / "summary.md"
+        sum_txt = (
+            sum_p.read_text(encoding="utf-8", errors="replace").strip()
+            if cls._isNonemptyRegular(sum_p)
+            else ""
+        )
+        has_sum = bool(sum_txt)
+        is_legacy_sum = (
+            ConversationAssembler.isLegacyLayerASummary(sum_txt)
+            if has_sum
+            else False
+        )
+        unver_det = resolved / "details.md"
+        layer_b = (
+            unver_det
+            if cls._isNonemptyRegular(unver_det)
+            else core.SymlinkMaintainer.resolveActiveLayerBPath(resolved)
+        )
+        if layer_b is not None and not cls._isNonemptyRegular(layer_b):
+            layer_b = None
+        return (
+            has_ana,
+            has_sum,
+            is_legacy_sum,
+            layer_b is not None,
+            layer_b.name if layer_b is not None else None,
+        )
+
+    @classmethod
     def inspectItem(
         cls,
         item_dir: Path,
@@ -201,30 +235,9 @@ class ReadinessAuditor:
         has_ctx = cls._isNonemptyRegular(resolved / "context.md")
         tr_p = resolved / "transcript.md"
         has_tr = cls._isNonemptyRegular(tr_p)
-        has_ana = cls._isNonemptyRegular(resolved / "analysis.md")
-
-        sum_p = resolved / "summary.md"
-        sum_txt = (
-            sum_p.read_text(encoding="utf-8", errors="replace").strip()
-            if cls._isNonemptyRegular(sum_p)
-            else ""
+        has_ana, has_sum, is_legacy_sum, has_details, layer_b_name = (
+            cls._inspectSynthesisFiles(resolved)
         )
-        has_sum = bool(sum_txt)
-        is_legacy_sum = (
-            ConversationAssembler.isLegacyLayerASummary(sum_txt)
-            if has_sum
-            else False
-        )
-
-        unver_det = resolved / "details.md"
-        layer_b = (
-            unver_det
-            if cls._isNonemptyRegular(unver_det)
-            else core.SymlinkMaintainer.resolveActiveLayerBPath(resolved)
-        )
-        if layer_b is not None and not cls._isNonemptyRegular(layer_b):
-            layer_b = None
-        has_details = layer_b is not None
 
         conv_p = resolved / "conversation.md"
         has_conv_symlink = conv_p.is_symlink()
@@ -245,12 +258,17 @@ class ReadinessAuditor:
         display_stage = ReadinessTableFormatter.classifyDisplayStage(
             {"stage": stage, "unknown_turn_count": unk_turns}
         )
+        prov = core.ItemProvenanceStore.resolveProvenance(resolved)
+        needs_diarize = (
+            prov == core.ItemProvenanceStore.PROVENANCE_CAPTION_AUTO
+        )
         return {
             "collection": eff_col,
             "item_name": resolved.name,
             "item_dir_rel": cls._formatRel(projects_root, resolved),
             "stage": stage,
             "display_stage": display_stage,
+            "transcript_provenance": prov,
             "has_original_m4a": has_orig,
             "has_context_md": has_ctx,
             "has_transcript_md": has_tr,
@@ -258,7 +276,7 @@ class ReadinessAuditor:
             "has_summary_md": has_sum,
             "is_legacy_layer_a_summary": is_legacy_sum,
             "has_details_md": has_details,
-            "layer_b_filename": layer_b.name if layer_b is not None else None,
+            "layer_b_filename": layer_b_name,
             "has_conversation_md": has_conv_md,
             "has_conversation_symlink": has_conv_symlink,
             "has_conversation_html": has_conv_html,
@@ -269,6 +287,7 @@ class ReadinessAuditor:
             "unknown_turn_count": unk_turns,
             "needs_chunking": bool(has_orig and not has_tr and m4a_cnt == 0),
             "needs_transcription": stage == cls.STAGE_RAW_AUDIO,
+            "needs_diarize_upgrade": needs_diarize,
             "needs_speaker_sanitization": (
                 display_stage == ReadinessTableFormatter.DISPLAY_NEEDS_SPEAKERS
             ),
@@ -338,9 +357,22 @@ class ReadinessAuditor:
             "collection_counts": by_collection,
             "stage_counts": stage_counts,
             "display_stage_counts": display_counts,
-            "part_m4a_total": sum(r["part_m4a_count"] for r in items),
-            "part_md_total": sum(r["part_md_count"] for r in items),
-            "pending_chunk_total": sum(r["pending_chunk_count"] for r in items),
+            **self._buildAuditTotals(items),
+            "items": items,
+        }
+
+    @staticmethod
+    def _buildAuditTotals(
+        items: Sequence[Mapping[str, Any]]
+    ) -> Dict[str, int]:
+        """Aggregate chunk, view, provenance, and stage-need item counters."""
+        store = core.ItemProvenanceStore
+        return {
+            "part_m4a_total": sum(int(r["part_m4a_count"]) for r in items),
+            "part_md_total": sum(int(r["part_md_count"]) for r in items),
+            "pending_chunk_total": sum(
+                int(r["pending_chunk_count"]) for r in items
+            ),
             "unchunked_raw_count": sum(
                 1 for r in items if r["needs_chunking"]
             ),
@@ -353,16 +385,30 @@ class ReadinessAuditor:
             "needs_transcription_count": sum(
                 1 for r in items if r["needs_transcription"]
             ),
+            "caption_auto_count": sum(
+                1
+                for r in items
+                if r.get("transcript_provenance")
+                == store.PROVENANCE_CAPTION_AUTO
+            ),
+            "audio_diarized_count": sum(
+                1
+                for r in items
+                if r.get("transcript_provenance")
+                == store.PROVENANCE_AUDIO_DIARIZED
+            ),
+            "needs_diarize_upgrade_count": sum(
+                1 for r in items if r.get("needs_diarize_upgrade")
+            ),
             "needs_speaker_sanitization_count": sum(
                 1 for r in items if r["needs_speaker_sanitization"]
             ),
             "unknown_turn_total": sum(
-                r["unknown_turn_count"] for r in items
+                int(r["unknown_turn_count"]) for r in items
             ),
             "needs_v210_synthesis_count": sum(
                 1 for r in items if r["needs_v210_synthesis"]
             ),
-            "items": items,
         }
 
     @classmethod
