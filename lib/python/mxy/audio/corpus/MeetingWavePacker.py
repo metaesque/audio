@@ -34,6 +34,21 @@ class MeetingWavePacker:
     EST_CHUNK_OUT_BYTES: int = 14_000
     MIN_PACK_BUDGET_BYTES: int = 6_000
     GEMINI_WEB_PROFILE_REL: str = "config/prompts/profiles/gemini_web.md"
+    MAX_BATCH_PROMPT_CHARS: int = 650
+    GOVERNANCE_CONTEXT_RELS: Tuple[str, ...] = (
+        "AGENTS.md",
+        GEMINI_WEB_PROFILE_REL,
+        "audio/docs/AGENTS.md",
+    )
+    SYNTHESIS_RUBRIC_RELS: Tuple[str, ...] = (
+        "config/prompts/corpus_recording_synthesis_v28.md",
+        "config/prompts/snippets/schema_records_jsonl_9kind.md",
+        "config/prompts/snippets/schema_person_mem_story.md",
+        "config/prompts/snippets/schema_topics_default_24.md",
+    )
+    LAYER_B_RUBRIC_RELS: Tuple[str, ...] = (
+        "config/prompts/snippets/schema_qa_and_gems_index.md",
+    )
     DEFAULT_SYNTHESIS_TIER: str = "standard"
     DEFAULT_SYNTHESIS_MODEL: str = "4 Neon"
     DEFAULT_SYNTHESIS_GEAR: str = "HIGH"
@@ -142,16 +157,25 @@ class MeetingWavePacker:
         """Resolve unbiased Layer-A vs. spec-grounded Layer-B context files."""
         root = self.paths.projects_root.resolve()
         out: List[str] = []
-        if (root / self.GEMINI_WEB_PROFILE_REL).is_file():
-            out.append(self.GEMINI_WEB_PROFILE_REL)
+        for rel in (
+            *self.GOVERNANCE_CONTEXT_RELS,
+            *self.SYNTHESIS_RUBRIC_RELS,
+        ):
+            if (root / rel).is_file() and rel not in out:
+                out.append(rel)
         if phase == "layer_a":
             primer = (
                 self.paths.defaultAudioxRoot(project_name)
                 / f"{project_name}_primer.md"
             )
             if primer.is_file():
-                out.append(self.formatRel(primer))
+                rel = self.formatRel(primer)
+                if rel not in out:
+                    out.append(rel)
             return out
+        for rel in self.LAYER_B_RUBRIC_RELS:
+            if (root / rel).is_file() and rel not in out:
+                out.append(rel)
         data_dir = self.paths.domainDataDir(project_name)
         for cand in (
             data_dir / "spec" / "compiled" / "llm.md",
@@ -230,6 +254,42 @@ class MeetingWavePacker:
         return f"{header}\n{ctx_blk}### Source Payload\n\n{fitted}\n"
 
     @classmethod
+    def _compactSynthesisPrompt(
+        cls,
+        phase: str,
+        item_name: str,
+        exp_files: Sequence[str],
+        pack_rel: str,
+        ver_int: int,
+    ) -> str:
+        """Build a <=650-char fallback prompt listing expected_files verbatim."""
+        if phase == "layer_a":
+            candidate = (
+                f"Layer-A for {item_name} from {pack_rel} per attached "
+                "corpus_recording_synthesis_v28.md and 9-Kind 24-slug "
+                "snippets (0 backticks, USD/CAD, 0 DO-NOT-INGEST). Emit "
+                f"[FILE:{exp_files[0]}] (layer_a_epoch: 1, prompt_sha12, "
+                "[RECORDS_JSONL])."
+            )
+        else:
+            candidate = (
+                f"Layer-B v{ver_int} for {item_name} from {pack_rel} per "
+                "attached rubrics (0 backticks, USD/CAD, 0 DO-NOT-INGEST). "
+                f"Emit [FILE:{exp_files[0]}] (0 JSONL) and "
+                f"[FILE:{exp_files[1]}] ([RECORDS_JSONL] and [QA_INDEX])."
+            )
+        if len(candidate) <= cls.MAX_BATCH_PROMPT_CHARS:
+            return candidate
+        tags = " and ".join(f"[FILE:{rel}]" for rel in exp_files)
+        minimal = (
+            "Follow attached rubrics (0 backticks, USD/CAD, 0 DO-NOT-INGEST). "
+            f"Emit {tags}."
+        )
+        if len(minimal) <= cls.MAX_BATCH_PROMPT_CHARS:
+            return minimal
+        return f"Emit {tags}."
+
+    @classmethod
     def buildSynthesisPrompt(
         cls,
         phase: str,
@@ -239,48 +299,54 @@ class MeetingWavePacker:
         ver_int: int,
         projects_root: Optional[Path] = None,
     ) -> Tuple[List[str], str]:
-        """Build expected_files and zero-backtick batch prompt via PromptLoader."""
+        """Build expected_files and <=650-char zero-backtick batch prompt."""
         loader = (
             workspace.PromptLoader(projects_root=Path(projects_root))
             if projects_root is not None
             else None
         )
         if phase == "layer_a":
-            an_rel = f"{item_rel}/analysis.md"
-            vars_a = {
+            exp_files = [f"{item_rel}/analysis.md"]
+            tpl_key = "corpus_wave_layer_a"
+            tpl_vars: Dict[str, Any] = {
                 "MASTER_PROMPT_LABEL": "Layer-A Forensic Synthesis",
                 "SOURCE_NOTE": f"from {pack_rel}",
                 "TARGET_LABEL": item_name,
                 "TARGET_DIR": item_rel,
                 "SECTION_NOTE": "speaker-blind ",
             }
-            rendered = (
-                loader.renderPrompt("corpus_wave_layer_a", variables=vars_a)
-                if loader is not None
-                else ""
-            ) or workspace.PromptLoader().renderPrompt(
-                "corpus_wave_layer_a", variables=vars_a
-            )
-            flat_a = " ".join(rendered.split()).replace("\x60", "").replace('"', "'")
-            return [an_rel], flat_a[:750]
-        sm_rel, dt_rel = f"{item_rel}/summary.md", f"{item_rel}/details.md"
-        vars_b = {
-            "TARGET_LABEL": item_name,
-            "WAVE_PACK_REL": pack_rel,
-            "MASTER_PROMPT_LABEL": "HCIP llm.md and bom.json",
-            "VERSION": ver_int,
-            "TARGET_DIR": item_rel,
-            "EXTRA_INDEX_NOTE": " and [QA_INDEX]",
-        }
-        rendered_b = (
-            loader.renderPrompt("corpus_wave_layer_b", variables=vars_b)
+        else:
+            exp_files = [f"{item_rel}/summary.md", f"{item_rel}/details.md"]
+            tpl_key = "corpus_wave_layer_b"
+            tpl_vars = {
+                "TARGET_LABEL": item_name,
+                "WAVE_PACK_REL": pack_rel,
+                "MASTER_PROMPT_LABEL": "HCIP llm.md and bom.json",
+                "VERSION": ver_int,
+                "TARGET_DIR": item_rel,
+                "EXTRA_INDEX_NOTE": " and [QA_INDEX]",
+            }
+        rendered = (
+            loader.renderPrompt(tpl_key, variables=tpl_vars)
             if loader is not None
             else ""
-        ) or workspace.PromptLoader().renderPrompt(
-            "corpus_wave_layer_b", variables=vars_b
+        ) or workspace.PromptLoader().renderPrompt(tpl_key, variables=tpl_vars)
+        flat = (
+            " ".join(rendered.split())
+            .replace("\x60", "")
+            .replace('"', "'")
+            .replace("\u2014", "-")
         )
-        flat_b = " ".join(rendered_b.split()).replace("\x60", "").replace('"', "'")
-        return [sm_rel, dt_rel], flat_b[:750]
+        has_all_targets = all(f"[FILE:{rel}]" in flat for rel in exp_files)
+        if (
+            not flat
+            or len(flat) > cls.MAX_BATCH_PROMPT_CHARS
+            or not has_all_targets
+        ):
+            flat = cls._compactSynthesisPrompt(
+                phase, item_name, exp_files, pack_rel, ver_int
+            )
+        return exp_files, flat
 
     def _buildWaveBatches(
         self,

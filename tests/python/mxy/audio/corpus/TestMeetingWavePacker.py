@@ -20,7 +20,7 @@ from mxy.audio import core, corpus  # AudioxWorkspacePaths, MeetingWavePacker  #
 
 
 class TestMeetingWavePacker(unittest.TestCase):
-    """Verify Layer-A/B wave packing, ax_ctx names, and effort-only models."""
+    """Verify Layer-A/B wave packing, schema context, and <=650-char prompts."""
 
     @staticmethod
     def _diag(buf: str, needle: str, want: bool = True) -> str:
@@ -30,13 +30,23 @@ class TestMeetingWavePacker(unittest.TestCase):
 
     @staticmethod
     def _makePaths(root: Path) -> core.AudioxWorkspacePaths:
-        """Create synthetic audiox and hcip directories with spec and BOM."""
+        """Create synthetic audiox, governance, rubric, and hcip fixtures."""
         for proj in ("audio", "hcip", "config"):
             for sub in ("bin", "data", "docs", "lib", "tests"):
                 (root / proj / sub).mkdir(parents=True, exist_ok=True)
-        prof = root / "config" / "prompts" / "profiles" / "gemini_web.md"
-        prof.parent.mkdir(parents=True, exist_ok=True)
-        prof.write_text("# Profile\n", encoding="utf-8")
+        for rel, text in (
+            ("AGENTS.md", "# Root Agents\n"),
+            ("audio/docs/AGENTS.md", "# Audio Agents\n"),
+            ("config/prompts/profiles/gemini_web.md", "# Profile\n"),
+            ("config/prompts/corpus_recording_synthesis_v28.md", "# Rubric\n"),
+            ("config/prompts/snippets/schema_records_jsonl_9kind.md", "# 9K\n"),
+            ("config/prompts/snippets/schema_person_mem_story.md", "# PMS\n"),
+            ("config/prompts/snippets/schema_topics_default_24.md", "# 24T\n"),
+            ("config/prompts/snippets/schema_qa_and_gems_index.md", "# QA\n"),
+        ):
+            dest = root / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(text, encoding="utf-8")
         hd = root / "hcip" / "data"
         (hd / "spec" / "compiled").mkdir(parents=True, exist_ok=True)
         (hd / "finance").mkdir(parents=True, exist_ok=True)
@@ -47,17 +57,95 @@ class TestMeetingWavePacker(unittest.TestCase):
         return core.AudioxWorkspacePaths(projects_root=root, domain_project="hcip")
 
     def test_resolvePhaseContextFiles_isolation(self) -> None:
-        """Keep llm.md and bom.json strictly out of Layer-A context_files."""
+        """Attach governance/rubrics on both phases while isolating Layer A."""
         with tempfile.TemporaryDirectory() as tmp:
             paths = self._makePaths(Path(tmp).resolve())
             packer = corpus.MeetingWavePacker(paths=paths)
             la_ctx = packer.resolvePhaseContextFiles("hcip", "layer_a")
             lb_ctx = packer.resolve_phase_context_files("hcip", "layer_b")
+            shared = (
+                "AGENTS.md",
+                "config/prompts/profiles/gemini_web.md",
+                "audio/docs/AGENTS.md",
+                "config/prompts/corpus_recording_synthesis_v28.md",
+                "config/prompts/snippets/schema_records_jsonl_9kind.md",
+                "config/prompts/snippets/schema_person_mem_story.md",
+                "config/prompts/snippets/schema_topics_default_24.md",
+            )
+            for rel in shared:
+                self.assertTrue(rel in la_ctx, f"Missing {rel!r} in Layer-A")
+                self.assertTrue(rel in lb_ctx, f"Missing {rel!r} in Layer-B")
             self.assertTrue("hcip/data/audio/hcip_primer.md" in la_ctx)
+            self.assertFalse("hcip/data/audio/hcip_primer.md" in lb_ctx)
             self.assertFalse("hcip/data/spec/compiled/llm.md" in la_ctx)
             self.assertFalse("hcip/data/finance/bom.json" in la_ctx)
+            self.assertFalse(
+                "config/prompts/snippets/schema_qa_and_gems_index.md" in la_ctx
+            )
+            self.assertTrue(
+                "config/prompts/snippets/schema_qa_and_gems_index.md" in lb_ctx
+            )
             self.assertTrue("hcip/data/spec/compiled/llm.md" in lb_ctx)
             self.assertTrue("hcip/data/finance/bom.json" in lb_ctx)
+
+    def test_buildSynthesisPrompt_bounds(self) -> None:
+        """Keep Layer-A/B prompts <=650 chars with verbatim targets and no slicing."""
+        packer_cls = corpus.MeetingWavePacker
+        item = "20261102-1911-MarkEvanSpeaker-ExtendedTitleForLengthCheck"
+        item_rel = f"hcip/data/audio/meetings/{item}"
+        la_pack = "hcip/data/audio/sprint_waves/meetings_layer_a_pack_w01.md"
+        lb_pack = "hcip/data/audio/sprint_waves/meetings_layer_b_pack_w01.md"
+
+        la_files, la_prompt = packer_cls.buildSynthesisPrompt(
+            "layer_a", item, item_rel, la_pack, 12, projects_root=PROJECTS_ROOT
+        )
+        self.assertEqual(la_files, [f"{item_rel}/analysis.md"])
+        self.assertLessEqual(len(la_prompt), packer_cls.MAX_BATCH_PROMPT_CHARS)
+        self.assertTrue(
+            f"[FILE:{la_files[0]}]" in la_prompt,
+            self._diag(la_prompt, f"[FILE:{la_files[0]}]"),
+        )
+        self.assertTrue("\x60" not in la_prompt, self._diag(la_prompt, "\x60", False))
+        self.assertTrue(
+            "\u2014" not in la_prompt, self._diag(la_prompt, "\u2014", False)
+        )
+        self.assertTrue(
+            "context.prop" not in la_prompt,
+            self._diag(la_prompt, "context.prop", False),
+        )
+
+        lb_files, lb_prompt = packer_cls.buildSynthesisPrompt(
+            "layer_b", item, item_rel, lb_pack, 12, projects_root=PROJECTS_ROOT
+        )
+        self.assertEqual(
+            lb_files, [f"{item_rel}/summary.md", f"{item_rel}/details.md"]
+        )
+        self.assertLessEqual(len(lb_prompt), packer_cls.MAX_BATCH_PROMPT_CHARS)
+        for rel in lb_files:
+            self.assertTrue(
+                f"[FILE:{rel}]" in lb_prompt,
+                self._diag(lb_prompt, f"[FILE:{rel}]"),
+            )
+        self.assertTrue("\x60" not in lb_prompt, self._diag(lb_prompt, "\x60", False))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            pdir = root / "config" / "prompts"
+            pdir.mkdir(parents=True, exist_ok=True)
+            (pdir / "corpus_wave_layer_a.md").write_text(
+                ("Verbose rubric instruction sentence. " * 25)
+                + "Emit [FILE:{{TARGET_DIR}}/analysis.md].\n",
+                encoding="utf-8",
+            )
+            fb_files, fb_prompt = packer_cls.buildSynthesisPrompt(
+                "layer_a", item, item_rel, la_pack, 12, projects_root=root
+            )
+            self.assertEqual(fb_files, [f"{item_rel}/analysis.md"])
+            self.assertLessEqual(len(fb_prompt), packer_cls.MAX_BATCH_PROMPT_CHARS)
+            self.assertTrue(
+                f"[FILE:{fb_files[0]}]" in fb_prompt,
+                self._diag(fb_prompt, f"[FILE:{fb_files[0]}]"),
+            )
 
     def test_compactSourceForBudget_jsonl(self) -> None:
         """Preserve trailing RECORDS_JSONL verbatim when prose is compacted."""
@@ -105,6 +193,7 @@ class TestMeetingWavePacker(unittest.TestCase):
                 self.assertEqual(w["model"], "4 Neon")
                 self.assertEqual(w["gear"], "HIGH")
                 self.assertEqual(w["manifest"]["model"], "4 Neon")
+                self.assertTrue("AGENTS.md" in w["manifest"]["context_files"])
 
     def test_resolveSynthesisTierSpec_override(self) -> None:
         """Resolve tier defaults, frontier, custom model, and effort-only."""

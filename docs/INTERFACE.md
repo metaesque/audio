@@ -396,7 +396,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - inspectMeetingItems(self, project_name: str = DEFAULT_PROJECT, collections: Sequence[str] = DEFAULT_COLLECTIONS, target_version: Optional[int] = None, force: bool = False) -> Dict[str, Any] - Classify meeting folders across transcribe, Layer-A, and Layer-B.
   - measureInducedContext(self, context_files: Sequence[str], batches: Sequence[Mapping[str, Any]], pack_bytes_override: Optional[Dict[str, int]] = None, per_batch_out_bytes: int = EST_LAYER_A_OUT_BYTES) -> int - Compute total induced context bytes across attachments and turns.
 
-### audio/lib/python/mxy/audio/corpus/MeetingWavePacker.py (610 lines, 24,219 bytes | Test: OK (audio/tests/python/mxy/audio/corpus/TestMeetingWavePacker.py))
+### audio/lib/python/mxy/audio/corpus/MeetingWavePacker.py (676 lines, 26,628 bytes | Test: OK (audio/tests/python/mxy/audio/corpus/TestMeetingWavePacker.py))
 
 - Summary: Compaction-safe Layer-A and Layer-B meeting wave packer and item scanner.
 - WMC Imports: mxy.audio (chunk, core), mxy.core (workspace)
@@ -412,7 +412,7 @@ so AI collaborators can pinpoint exact class files before requesting source.
   - resolvePhaseContextFiles(self, project_name: str, phase: str) -> List[str] - Resolve unbiased Layer-A vs. spec-grounded Layer-B context files.
   - compactSourceForBudget(cls, raw_text: str, max_bytes: int) -> str - Trim excess prose to fit max_bytes while preserving RECORDS_JSONL.
   - buildItemSection(self, item_dir: Path, phase: str, max_item_bytes: int) -> str - Render one item's attested context and source payload for a wave pack.
-  - buildSynthesisPrompt(cls, phase: str, item_name: str, item_rel: str, pack_rel: str, ver_int: int, projects_root: Optional[Path] = None) -> Tuple[List[str], str] - Build expected_files and zero-backtick batch prompt via PromptLoader.
+  - buildSynthesisPrompt(cls, phase: str, item_name: str, item_rel: str, pack_rel: str, ver_int: int, projects_root: Optional[Path] = None) -> Tuple[List[str], str] - Build expected_files and <=650-char zero-backtick batch prompt.
   - writeSynthesisWave(self, project_name: str, ax_root: Path, phase: str, wave_idx: int, ver_int: int, base_ctx: Sequence[str], item_dirs: Sequence[Path], dry_run: bool = False, precomputed_sections: Optional[Sequence[str]] = None, tier: Optional[str] = None, model: Optional[str] = None) -> Dict[str, Any] - Materialize one bounded Layer-A or Layer-B wave pack and SPRINT file.
   - packPhaseWaves(self, project_name: str, ax_root: Path, phase: str, item_dirs: Sequence[Path], start_wave_idx: int, ver_int: int, dry_run: bool, outputs: List[str], tier: Optional[str] = None, model: Optional[str] = None) -> List[Dict[str, Any]] - Partition item_dirs into <=6-batch, <600KB chained synthesis waves.
   - wrapTranscribeWaves(self, chunk_waves: Sequence[Mapping[str, Any]], start_idx: int = 0, model: Optional[str] = None, gear: Optional[str] = None) -> List[Dict[str, Any]] - Normalize ChunkWaveManifestBuilder wave dicts into chain descriptors.

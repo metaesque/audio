@@ -1,5 +1,5 @@
 # WORKSPACE INVENTORY: projects
-Scope: audio | Listed Files: 210 (3.25M)
+Scope: audio | Listed Files: 210 (3.26M)
 
 ## audio (5 files, 20.3K)
 - .gitignore | 1.3K 79L
@@ -23,11 +23,11 @@ Scope: audio | Listed Files: 210 (3.25M)
 - reversion_audio.py | 4.4K 146L | cli; fn:purgeVersionedSummaries,purge_versioned_summaries,buildParser,+4
 - run_meetings_pipeline.py | 13.0K 379L | cli; fn:resolveWorkspacePython,resolve_workspace_python,buildParser,+4
 
-## audio/data (4 files, 133.2K)
+## audio/data (4 files, 132.7K)
 - .gitignore | 63B 4L
 - audiox_defaults.json | 1000B 46L | json:dict(schemaVersion,defaultProject,defaultCollection,+7)
 - chunk_prompt_templates.md | 2.3K 35L
-- prompts_catalog.json | 129.8K 448L | json:dict(schema_version,catalog_sha12,prompts,+2)
+- prompts_catalog.json | 129.4K 448L | json:dict(schema_version,catalog_sha12,prompts,+2)
 
 ## audio/docs (8 files, 233.6K)
 - AGENTS.md | 3.4K 52L
@@ -124,7 +124,7 @@ Scope: audio | Listed Files: 210 (3.25M)
 - RecorderMediaProber.py | 14.6K 374L | ✓test; cls:RecorderMediaProber(5m:computeFileSha256,slugifyTitle,probeMediaMeta,deriveEdmontonTimestamp,discoverSources)
 - SymlinkMaintainer.py | 14.8K 403L | ✓test; cls:SymlinkMaintainer(8m:parseLayerBVersion,listConversationVersions,resolveLayerBPath,resolveActiveLayerBPath,findHighestCompleteVersion,syncItemSymlink,syncRollupSymlinks,syncTree)
 
-## audio/lib/python/mxy/audio/corpus (23 files, 366.6K)
+## audio/lib/python/mxy/audio/corpus (23 files, 368.9K)
 - __init__.py | 994B 23L
 - AnalysisRollupBundler.py | 19.1K 513L | ✓test; cls:AnalysisRollupBundler(11m:resolveBundleKind,normalizeYmdBound,extractItemDateYmd,formatIsoDate,isLegacyLayerASummary,extractAnalysisSection1,resolveExplicitItemPath,discoverCandidates,+3)
 - BridgeWaveClient.py | 8.5K 226L | ✓test; cls:BridgeWaveClient(6m:buildHeaders,isLoopbackUrl,buildOpener,resolvePackName,postJson,stageWave)
@@ -135,7 +135,7 @@ Scope: audio | Listed Files: 210 (3.25M)
 - MeetingMetaBundler.py | 18.2K 484L | ✓test; cls:MeetingMetaBundler(4m:inspectRecordingDir,collectMeetingEntries,renderBundleMarkdown,bundleToFile)
 - MeetingPipelineChainer.py | 28.7K 696L | ✓test; cls:MeetingPipelineChainer(10m:resolveWorkspacePython,queueStatePath,inspectMeetingItems,measureInducedContext,buildPipelinePlan,finalizePipeline,startPipeline,advancePipeline,+2)
 - MeetingStageScanner.py | 8.1K 198L | ✓test; cls:MeetingStageScanner(6m:formatRel,hasValidLayerA,hasValidLayerB,classifyItemDir,inspectMeetingItems,measureInducedContext)
-- MeetingWavePacker.py | 23.7K 610L | ✓test; cls:MeetingWavePacker(14m:formatRel,formatContextPackName,resolveSynthesisTierSpec,hasValidLayerA,hasValidLayerB,inspectMeetingItems,measureInducedContext,resolvePhaseContextFiles,+6)
+- MeetingWavePacker.py | 26.0K 676L | ✓test; cls:MeetingWavePacker(14m:formatRel,formatContextPackName,resolveSynthesisTierSpec,hasValidLayerA,hasValidLayerB,inspectMeetingItems,measureInducedContext,resolvePhaseContextFiles,+6)
 - PipelineFinalizer.py | 8.2K 211L | ✓test; cls:PipelineFinalizer(5m:resolveWorkspacePython,runCorpusIndexScript,buildTranscribeOnlyFinalization,finalizePipeline,getPipelineStatus)
 - PipelinePreflight.py | 10.5K 281L | ✓test; cls:PipelinePreflight(4m:runTimestampRepair,partitionSynthesisItems,renderDeferredTable,formatRepairSummary)
 - ReadinessAuditor.py | 14.5K 386L | ✓test; cls:ReadinessAuditor(5m:normalizeCollections,resolveCollectionDirs,inspectItem,auditCollections,renderStatusTable)
@@ -208,7 +208,7 @@ Scope: audio | Listed Files: 210 (3.25M)
 - TestRecorderMediaProber.py | 5.1K 135L | cli; cls:TestRecorderMediaProber(3m)
 - TestSymlinkMaintainer.py | 5.0K 123L | cli; cls:TestSymlinkMaintainer(4m)
 
-## audio/tests/python/mxy/audio/corpus (22 files, 282.4K)
+## audio/tests/python/mxy/audio/corpus (22 files, 286.6K)
 - TestAnalysisRollupBundler.py | 8.5K 200L | cli; cls:TestAnalysisRollupBundler(4m)
 - TestBridgeWaveClient.py | 10.8K 282L | cli; cls:_FakeHttpResponse(3m),TestBridgeWaveClient(7m)
 - TestChainLockRecoverer.py | 17.8K 430L | cli; cls:TestChainLockRecoverer(13m)
@@ -218,7 +218,7 @@ Scope: audio | Listed Files: 210 (3.25M)
 - TestMeetingMetaBundler.py | 11.7K 292L | cli; cls:TestMeetingMetaBundler(4m)
 - TestMeetingPipelineChainer.py | 37.8K 749L | cli; cls:TestMeetingPipelineChainer(20m)
 - TestMeetingStageScanner.py | 6.8K 169L | cli; cls:TestMeetingStageScanner(6m)
-- TestMeetingWavePacker.py | 11.8K 263L | cli; cls:TestMeetingWavePacker(8m)
+- TestMeetingWavePacker.py | 16.0K 352L | cli; cls:TestMeetingWavePacker(9m)
 - TestPipelineFinalizer.py | 8.9K 217L | cli; cls:TestPipelineFinalizer(8m)
 - TestPipelinePreflight.py | 12.3K 313L | cli; cls:TestPipelinePreflight(7m)
 - TestReadinessAuditor.py | 25.9K 612L | cli; cls:TestReadinessAuditor(10m)
